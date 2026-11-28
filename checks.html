@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip's Hopping Path: Checks</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 16px auto; padding: 0 16px; background: #FFF8EC; color: #24264A; line-height: 1.45; }
+  h1 { font-size: 1.3rem; }
+  .pass { color: #1F6B2A; } .fail { color: #A3261B; font-weight: 700; }
+  #summary { font-weight: 700; font-size: 1.1rem; }
+  iframe { width: 100%; height: 420px; border: 2px solid #B9A57E; background: #fff; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<h1>Pip's Hopping Path: Checks</h1>
+<p>This page checks the tool's math with its own arithmetic, plays stories through the real buttons, and checks colors and privacy rules. Open it from a local web server (run <code>serve.ps1</code>) or the live site, not as a file.</p>
+<div id="summary" role="status">Running...</div>
+<ol id="results"></ol>
+<iframe id="tool" src="index.html" title="The tool being checked"></iframe>
+<script>
+(function () {
+  'use strict';
+  var results = [], fails = 0;
+  function check(name, ok, detail) { results.push([name, !!ok, detail || '']); if (!ok) fails++; }
+  function report() {
+    var ol = document.getElementById('results');
+    results.forEach(function (r) {
+      var li = document.createElement('li');
+      li.className = r[1] ? 'pass' : 'fail';
+      li.textContent = (r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[1] || !r[2] ? '' : ' — ' + r[2]);
+      ol.appendChild(li);
+    });
+    document.getElementById('summary').textContent = fails ? fails + ' of ' + results.length + ' checks failed.' : 'All ' + results.length + ' checks passed.';
+    document.getElementById('summary').className = fails ? 'fail' : 'pass';
+  }
+  // Independent answers, written here rather than read from the tool.
+  function truth(s) {
+    if (s.type === 'join') return s.S + s.C;
+    if (s.type === 'sep') return s.S - s.C;
+    if (s.type === 'cmp') return s.B - s.A;
+    if (s.type === 'one') return 1;
+    if (s.type === 'chg') return s.E - s.S;
+  }
+  function lum(hex) {
+    var c = hex.replace('#', ''); var v = [0, 2, 4].map(function (i) { var x = parseInt(c.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+
+  async function run(win) {
+    var P = win.Pip, A = P.api, U = P.ui;
+    U.fast(true);
+
+    // ---- 1. Every story the sets can make ----
+    var bad = { range: [], answer: [], unique: [], win10: [], win20: [], words: [], text: [], setup: [], shape: [] };
+    var count = 0;
+    [1, 2, 3, 6].forEach(function (stop) {
+      for (var seed = 1; seed <= 400; seed++) {
+        var set = A.buildSet(stop, seed);
+        if ((stop === 3 || stop === 6) && (set.length !== 6 || set[3].type !== 'one')) bad.shape.push(stop + '/' + seed);
+        if (stop === 6) { var tis = set.filter(function (s) { return s.type === 'cmp'; }).map(function (s) { return s.ti; }).sort().join(); if (tis !== '0,1,2,3,4') bad.shape.push('6/' + seed + ' templates ' + tis); }
+        set.forEach(function (s) {
+          count++;
+          var nums = [s.S, s.C, s.A, s.B, s.P, s.answer].filter(function (v) { return v !== undefined; });
+          if (nums.some(function (v) { return !Number.isInteger(v) || v < 0 || v > 20; })) bad.range.push(JSON.stringify(nums));
+          if (s.kind === 'land' && (s.answer < 0 || s.answer > 20)) bad.range.push('land ' + s.answer);
+          if (s.answer !== truth(s)) bad.answer.push(s.type + ' ' + s.answer + ' vs ' + truth(s));
+          var ok = []; for (var n = 0; n <= 20; n++) if (A.check(s, n)) ok.push(n);
+          if (ok.length !== 1 || ok[0] !== truth(s)) bad.unique.push(s.type + ' accepts ' + ok.join(','));
+          [10, 20].forEach(function (span) {
+            var w = A.windowFor(s, span);
+            var need = s.kind === 'land' ? [s.start, s.answer] : s.kind === 'hops' ? [s.low, s.high] : [s.P, s.P + 1];
+            if (w[1] - w[0] > span || w[0] < 0 || w[1] > 20 || need.some(function (v) { return v < w[0] || v > w[1]; })) bad['win' + span].push(s.type + ' ' + need + ' in ' + w);
+          });
+          A.toIds(s.tokens).forEach(function (id) { if (A.LINES[id] === undefined) bad.words.push(id); });
+          var text = A.toText(s.tokens);
+          var given = s.type === 'cmp' ? [s.A, s.B] : s.type === 'one' ? [] : [s.S, s.C];
+          var shown = (text.match(/\d+/g) || []).map(Number);
+          given.forEach(function (v) { if (shown.indexOf(v) < 0) bad.text.push(text + ' missing ' + v); });
+          if (s.type !== 'cmp' && s.type !== 'one' && shown.length !== 2) bad.text.push(text + ' shows ' + shown.length + ' numbers');
+          if (s.type === 'cmp') {
+            var mentions = []; s.tokens.forEach(function (t, i) { if (t === 'pip-is-on' || t === 'lily-is-on') mentions.push((t === 'pip-is-on' ? 'pip' : 'lily') + '@' + s.tokens[i + 1].n); });
+            var setup = s.setup.map(function (x) { return x.who + '@' + x.at; });
+            var moverAt = s.setup.filter(function (x) { return x.who === s.mover; })[0].at;
+            if (mentions.join() !== setup.join() || moverAt !== s.low) bad.setup.push(text);
+          }
+        });
+      }
+    });
+    check('Every story from 1,600 sets (' + count + ' stories) keeps every number from 0 to 20', !bad.range.length, bad.range.slice(0, 3).join(' | '));
+    check('Every story\'s answer matches this page\'s own arithmetic', !bad.answer.length, bad.answer.slice(0, 3).join(' | '));
+    check('Every story accepts exactly one number from 0 to 20, the right one (it never calls a right answer wrong)', !bad.unique.length, bad.unique.slice(0, 3).join(' | '));
+    check('Every story fits on a phone-width line (10 spaces)', !bad.win10.length, bad.win10.slice(0, 3).join(' | '));
+    check('Every story fits on a tablet line (0 to 20)', !bad.win20.length, bad.win20.slice(0, 3).join(' | '));
+    check('Every spoken piece of every story has a line ID in the recording script', !bad.words.length, bad.words.slice(0, 3).join(' | '));
+    check('Every story\'s words show its given numbers', !bad.text.length, bad.text.slice(0, 3).join(' | '));
+    check('Two frogs: the child places the frogs in the order the story names them, and the frog on the smaller number hops', !bad.setup.length, bad.setup.slice(0, 3).join(' | '));
+    check('Hop forward and Two frogs sets have 6 stories with the "one hop" check 4th, and Two frogs uses all 5 story wordings', !bad.shape.length, bad.shape.slice(0, 3).join(' | '));
+
+    // ---- 2. The counting mistake shows in the picture ----
+    var tickBad = [];
+    for (var s0 = 0; s0 <= 14; s0++) for (var c0 = 2; c0 <= 6; c0++) {
+      var j = A.makeStory('join', { S: s0, C: c0 }, 0), r = A.actOut(j, s0 + c0 - 1);
+      if (r.fits || r.slotsOn !== c0 - 1 || r.extra !== 0) tickBad.push('join ' + s0 + '+' + c0);
+      var over = A.actOut(j, s0 + c0 + 1);
+      if (over.fits || over.slotsOn !== c0 || over.extra !== 1) tickBad.push('join over ' + s0 + '+' + c0);
+      var k = A.makeStory('cmp', { A: s0, B: s0 + c0 }, 0), q = A.actOut(k, c0 + 1);
+      if (q.fits || q.past !== 1 || q.landing !== s0 + c0 + 1) tickBad.push('cmp ' + s0 + ',' + (s0 + c0));
+      var q2 = A.actOut(k, c0 - 1);
+      if (q2.fits || q2.gapLeft !== 1) tickBad.push('cmp short ' + s0);
+      if (!A.actOut(k, c0).fits || !A.actOut(j, s0 + c0).fits) tickBad.push('fit ' + s0 + ',' + c0);
+    }
+    check('Counting the start mark (4, 5, 6, 7 for 4 + 3) leaves one hop slot empty; one too many shows one extra hop; one too many in Two frogs leapfrogs one past', !tickBad.length, tickBad.slice(0, 3).join(' | '));
+
+    // ---- 3. Number sentences ----
+    var senBad = [];
+    function evalSentence(t) { var m = t.match(/^(\d+) ([+−]) (\d+) = (\d+)$/); if (!m) return false; var a = +m[1], b = +m[3], c = +m[4]; return (m[2] === '+' ? a + b : a - b) === c; }
+    [A.makeStory('join', { S: 7, C: 5 }, 1), A.makeStory('sep', { S: 13, C: 6 }, 0), A.makeStory('cmp', { A: 3, B: 11 }, 2), A.makeStory('one', { P: 9 })].forEach(function (s) {
+      var sen = A.sentence(s);
+      sen.text.forEach(function (t) { if (!evalSentence(t)) senBad.push(t); });
+      A.toIds(sen.tokens).forEach(function (id) { if (A.LINES[id] === undefined) senBad.push('missing ' + id); });
+    });
+    check('Every number sentence shown on the plain line is true', !senBad.length, senBad.join(' | '));
+    check('Two frogs shows both sentences: 3 + 8 = 11 and 11 − 3 = 8', A.sentence(A.makeStory('cmp', { A: 3, B: 11 }, 0)).text.join(' / ') === '3 + 8 = 11 / 11 − 3 = 8');
+
+    // ---- 4. Make a story ----
+    var v = A.validateCustom;
+    check('Make a story accepts 4 + 3, 9 − 2, and Pip 12 vs Lily 5', !v('join', 4, 3) && !v('sep', 9, 2) && !v('cmp', 12, 5));
+    check('Make a story explains the problem with 18 + 5, 3 − 7, 6 vs 6, 2.5 hops and 25', !!v('join', 18, 5) && !!v('sep', 3, 7) && !!v('cmp', 6, 6) && !!v('join', 4, 2.5) && !!v('cmp', 25, 3));
+    var cs = A.customStory('cmp', 12, 5);
+    check('Make a story with Pip on 12 and Lily on 5: Lily hops, answer 7', cs.mover === 'lily' && cs.answer === 7 && cs.setup[0].who === 'pip' && cs.setup[0].at === 12);
+
+    // ---- 5. Playing stories through the real buttons ----
+    var playBad = [];
+    async function setUp(s) {
+      await U.play(s);
+      for (var i = 0; i < s.setup.length; i++) await U.tapPad(s.setup[i].at);
+      if (s.kind === 'land') await U.choose(s.dir);
+    }
+    var R = 12345;
+    function rnd(n) { R = (R * 1103515245 + 12345) & 0x7fffffff; return R % n; }
+    for (var t = 0; t < 30; t++) {
+      var kinds = [
+        A.makeStory('join', { S: 1 + rnd(10), C: 2 + rnd(5) }, rnd(3)),
+        A.makeStory('sep', { S: 9 + rnd(10), C: 2 + rnd(5) }, rnd(2)),
+        (function () { var a = 1 + rnd(10); return A.makeStory('cmp', { A: a, B: a + 2 + rnd(6) }, rnd(5)); })()
+      ];
+      for (var ki = 0; ki < kinds.length; ki++) {
+        var s = kinds[ki];
+        // Right answer first try.
+        await setUp(s);
+        var st = U.state();
+        if (st.phase !== 'answer') { playBad.push(s.type + ' setup ended in ' + st.phase); continue; }
+        if (s.kind === 'land') await U.tapPad(s.answer); else await U.key(s.answer);
+        st = U.state();
+        if (st.phase !== 'fit' || !st.plain) playBad.push(s.type + ' right answer gave ' + st.phase);
+        // A wrong answer, then fix it with the hop buttons.
+        var wrong = s.kind === 'land' ? s.answer - s.dir : s.answer + 1 + rnd(2);
+        if (wrong < 0 || wrong > 20) continue;
+        await setUp(s);
+        if (s.kind === 'land') await U.tapPad(wrong); else await U.key(wrong);
+        st = U.state();
+        if (st.phase !== 'fix') { playBad.push(s.type + ' wrong answer ' + wrong + ' gave ' + st.phase); continue; }
+        if (s.kind === 'land' && (st.slotsOn !== s.C - 1)) playBad.push(s.type + ' slots ' + st.slotsOn + ' of ' + s.C);
+        for (var g = 0; g < 25 && U.state().phase === 'fix'; g++) {
+          var p = U.state().pos;
+          var target = s.kind === 'land' ? s.answer : s.high;
+          var towardAdd = s.kind === 'land' ? Math.sign(target - p) === s.dir : p < target;
+          if (towardAdd) await U.add(); else await U.take();
+        }
+        st = U.state();
+        if (st.phase !== 'fit') playBad.push(s.type + ' could not fix from ' + wrong);
+        var sens = st.sentences.join(' ');
+        if (sens.indexOf(String(s.answer)) < 0) playBad.push(s.type + ' sentence ' + sens);
+      }
+    }
+    check('90 stories played through the buttons: the right answer always fits on the first try', !playBad.some(function (x) { return /right answer|setup/.test(x); }), playBad.filter(function (x) { return /right answer|setup/.test(x); }).slice(0, 3).join(' | '));
+    check('A wrong answer always opens "fix it," shows the empty hop slots, and Add or Take away a hop always reaches the fit', !playBad.some(function (x) { return !/right answer|setup/.test(x); }), playBad.filter(function (x) { return !/right answer|setup/.test(x); }).slice(0, 3).join(' | '));
+
+    // Wrong pad and wrong way never end the story.
+    var w1 = A.makeStory('join', { S: 4, C: 3 }, 0);
+    await U.play(w1); await U.tapPad(7);
+    var a1 = U.state();
+    await U.tapPad(4); await U.choose(-1);
+    var a2 = U.state();
+    check('Tapping the wrong start pad leaves Pip there and waits; choosing the wrong way waits too', a1.phase === 'place' && a1.frogs.pip === 7 && a2.phase === 'choose');
+    await U.help();
+    check('"Set it up for me" from any point lands on the answer step', U.state().phase === 'answer');
+    var h2 = A.makeStory('cmp', { A: 6, B: 10 }, 1);
+    await U.play(h2); await U.help();
+    var hs = U.state();
+    check('"Set it up for me" in Two frogs places both frogs and shows the gap as 4 unnumbered hops', hs.phase === 'answer' && hs.frogs.pip === 6 && hs.frogs.lily === 10 && hs.hops.filter(function (x) { return x.style === 'gap' && !x.label; }).length === 4);
+    var o = A.makeStory('one', { P: 8 });
+    await U.play(o); await U.key(3);
+    var o1 = U.state().phase; await U.key(1);
+    check('The "one hop" check: 3 replays the hop and asks again; 1 fits with 8 + 1 = 9', o1 === 'answer' && U.state().phase === 'fit' && U.state().sentences[0] === '8 + 1 = 9');
+
+    // ---- 6. Stop 1 and stop 2 ----
+    U.startStop(1, 3);
+    for (var f = 0; f < 5; f++) await U.tapFrog();
+    var lp = U.state().placed;
+    await U.morph();
+    var lu = U.state();
+    check('Line up: five frogs fill five spaces, then the line shows 5 numbered hops and Pip on 5', lp === 5 && lu.frogs.pip === 5 && lu.hops.length === 5 && lu.hops[4].label === 5 && lu.hops[4].b === 5);
+    U.startStop(2, 3);
+    await U.explore(1); await U.explore(1); await U.explore(-1);
+    var ex = U.state();
+    check('What\'s a hop: two hops forward and one back puts Pip on 4 with one hop drawn', ex.pos === 4 && ex.hops.length === 1 && ex.hops[0].style === 'fwd');
+    var s2 = A.buildSet(2, 5);
+    check('What\'s a hop checks: one hop, one more, one back, all on a 0 to 10 line', s2.map(function (s) { return s.type; }).join() === 'one,join,sep' && s2.every(function (s) { return s.win && s.win[0] === 0 && s.win[1] === 10 && (s.type === 'one' || s.C === 1); }));
+
+    // ---- 6b. Small pond, big pond, new stops ----
+    var pondBad = { small: [], big: [], chg: [], swap: [] };
+    for (var sd = 1; sd <= 300; sd++) {
+      [3, 4, 5, 6, 8].forEach(function (stop) {
+        ['small', 'big'].forEach(function (size) {
+          var set = A.buildSet(stop, sd, size), max = size === 'small' ? 10 : 20;
+          set.forEach(function (s) {
+            var nums = [s.S, s.C, s.A, s.B, s.P, s.E, s.answer, A.rightLanding(s)].filter(function (v) { return v !== undefined; });
+            if (nums.some(function (v) { return v < 0 || v > max; })) pondBad[size].push(stop + ':' + s.type + ' ' + nums.join(','));
+            if (size === 'small' && !(s.win && s.win[0] === 0 && s.win[1] === 10)) pondBad.small.push(stop + ' window');
+            var ok = []; for (var n = 0; n <= 20; n++) if (A.check(s, n)) ok.push(n);
+            if (ok.length !== 1 || ok[0] !== truth(s)) pondBad[size].push(stop + ':' + s.type + ' accepts ' + ok.join(','));
+            if (s.type === 'chg') {
+              var t = A.toText(s.tokens);
+              if (t.indexOf(String(s.S)) < 0 || t.indexOf(String(s.E)) < 0) pondBad.chg.push(t);
+              var who = s.setup.map(function (x) { return x.who; }).join();
+              var first = s.tokens[0] === 'berry-is-on' ? 'berry,pip' : 'pip,berry';
+              if (who !== first) pondBad.chg.push('setup order ' + who + ' for ' + t);
+            }
+          });
+          if (stop === 8) {
+            if (set.length !== 3 || set[1].answer !== set[2].answer || set[1].S - set[1].C !== set[2].B - set[2].A || set[1].C < 2) pondBad.swap.push(size + ' ' + sd);
+          }
+        });
+      });
+    }
+    check('Small pond: every story in stops 3 to 8 keeps every number from 0 to 10 on a 0-to-10 line, and accepts only the right answer', !pondBad.small.length, pondBad.small.slice(0, 3).join(' | '));
+    check('Big pond: every story keeps every number from 0 to 20 and accepts only the right answer', !pondBad.big.length, pondBad.big.slice(0, 3).join(' | '));
+    check('Mystery hops: every story shows Pip\'s number and the berry\'s, and the child places them in the order the story names them', !pondBad.chg.length, pondBad.chg.slice(0, 3).join(' | '));
+    check('Story swap: hopping back and the gap give the same answer in every set, with at least 2 hops', !pondBad.swap.length, pondBad.swap.slice(0, 3).join(' | '));
+
+    // Pond friends: each habit gives its own landing, never the right one.
+    var frBad = [];
+    for (var sf = 1; sf <= 300; sf++) {
+      ['small', 'big'].forEach(function (size) {
+        var fd = A.buildSet(7, sf, size), max = size === 'small' ? 10 : 20;
+        A.FRIEND_ORDER.forEach(function (k) {
+          var st = fd.rounds[k];
+          if (st.length !== 5) frBad.push(k + ' has ' + st.length + ' stories');
+          st.forEach(function (s) {
+            var mine = k === 'cricket' ? s.S + s.C - 1 : k === 'turtle' ? s.C : s.A + s.B;
+            var land = A.friendLanding(s), right = A.rightLanding(s);
+            if (land !== mine) frBad.push(k + ' habit ' + land + ' vs ' + mine);
+            if (land === right) frBad.push(k + ' lands right on ' + A.toText(s.tokens));
+            if (land < 0 || land > max || right > max) frBad.push(k + ' off the line');
+            if (k !== 'kf' && (s.S + s.C - 1 === s.C)) frBad.push('cricket and turtle agree on ' + A.toText(s.tokens));
+            if (A.toText(s.tokens).indexOf(A.FRIENDS[k].name.split(' ')[0]) < 0) frBad.push('story does not name ' + k);
+          });
+        });
+      });
+    }
+    check('Pond friends: in 600 sets, Cricket lands one short, Turtle lands on the hop count, Keyword Frog adds both numbers, never on the right pad, and Cricket and Turtle never agree', !frBad.length, frBad.slice(0, 3).join(' | '));
+
+    // Play the new stops through the buttons.
+    var c5 = A.makeStory('chg', { S: 3, E: 8 }, 1);
+    await U.play(c5); var cp = U.state().prompt;
+    await U.tapPad(8); await U.tapPad(3); await U.key(6);
+    var c5a = U.state();
+    await U.take();
+    var c5b = U.state();
+    check('Mystery hops: the berry is placed first when the story names it first; 6 hops goes past the berry; Take away a hop fits, the berry is eaten, and Pip hops back home to 3', cp === 'Tap where the berry is.' && c5a.phase === 'fix' && c5a.pos === 9 && c5b.phase === 'fit' && c5b.frogs.berry === null && c5b.frogs.pip === 3 && c5b.hops.filter(function (h) { return h.style === 'check'; }).length === 5, JSON.stringify([cp, c5a.pos, c5b.frogs]));
+    var s4 = A.makeStory('sep', { S: 9, C: 3 }, 1);
+    await U.play(s4); await U.tapPad(9); await U.choose(1);
+    var wrongWay = U.state().phase;
+    await U.choose(-1); await U.tapPad(6);
+    var s4b = U.state();
+    check('Hop back: choosing forward waits; 6 fits with 9 − 3 = 6, and the hop home goes 3 hops forward back to 9', wrongWay === 'choose' && s4b.phase === 'fit' && s4b.sentences[0] === '9 − 3 = 6' && s4b.frogs.pip === 9);
+
+    var fd7 = A.buildSet(7, 5, 'small');
+    await U.friends(fd7);
+    var f0 = U.friendsState();
+    await U.watch2(); U.predict(2);
+    var p2 = fd7.rounds.cricket[2];
+    await U.tapPad(A.friendLanding(p2));
+    var f1 = U.friendsState();
+    await U.catchPick('habit-zero');
+    var f2 = U.friendsState();
+    await U.catchPick('habit-own-pad');
+    var f3 = U.friendsState();
+    var h4 = fd7.rounds.cricket[4];
+    await U.tapPad(h4.answer + 1);
+    var f4 = U.friendsState();
+    await U.tapPad(h4.answer);
+    var f5 = U.friendsState();
+    check('Pond friends: Cricket counts his own pad as 1 while watching', f0.friend === 'cricket' && f0.fhops.split(',')[0] === '1');
+    check('Pond friends: predicting Cricket\'s landing moves to "What is his habit?"; a wrong habit replays and asks again; the right one moves to helping', f1.phase === 'catch' && f2.phase === 'catch' && f3.phase === 'help');
+    check('Pond friends: a wrong landing does not get home and Cricket waits for another try; the right landing gets home and moves to Turtle', f4.phase === 'help' && f4.fi === 0 && f5.fi === 1 && f5.home === h4.C);
+
+    await U.startStop(8, 11);
+    var sw = A.buildSet(8, 11);
+    for (var si = 0; si < sw.length; si++) { await U.help(); if (sw[si].kind === 'land') await U.tapPad(sw[si].answer); else await U.key(sw[si].answer); await U.next(); }
+    var swS = Array.prototype.map.call(win.document.querySelectorAll('#swap .sentence'), function (e) { return e.textContent; });
+    check('Story swap: the ending stacks three plain lines, and the hop-back and gap sentences match', U.swapShown() === 3 && swS[1] === swS[2], swS.join(' / '));
+
+    // ---- 7. Colors ----
+    var css = win.getComputedStyle(win.document.documentElement);
+    function cv(n) { return css.getPropertyValue(n).trim(); }
+    var pairs = [
+      ['Text on cream', cv('--ink'), cv('--cream'), 4.5], ['Soft text on cream', cv('--ink-soft'), cv('--cream'), 4.5],
+      ['Text on water', cv('--ink'), cv('--water'), 4.5], ['Text on hop bubbles', cv('--ink'), cv('--fwd-bub'), 4.5],
+      ['Text on back bubbles', cv('--ink'), cv('--back-bub'), 4.5], ['White on blue buttons', '#FFFFFF', cv('--go'), 4.5],
+      ['Coming-soon text', cv('--soon-ink'), cv('--soon'), 4.5], ['Number highlight', cv('--ink'), '#FFE9A8', 4.5],
+      ['Forward arcs on water', cv('--fwd'), cv('--water'), 3], ['Back arcs on water', cv('--back'), cv('--water'), 3],
+      ['Gap arcs on water', cv('--gap'), cv('--water'), 3], ['Number line on water', cv('--ink'), cv('--water'), 3],
+      ['Error text on white', '#A3261B', '#FFFFFF', 4.5]
+    ];
+    pairs.forEach(function (p) { var c = contrast(p[1], p[2]); check('Contrast: ' + p[0] + ' is ' + c.toFixed(1) + ':1 (needs ' + p[3] + ')', c >= p[3]); });
+
+    // ---- 8. Privacy ----
+    var src = Array.prototype.map.call(win.document.scripts, function (s) { return s.textContent; }).join('\n') + win.document.documentElement.innerHTML;
+    var banned = [/\bfetch\s*\(/, /XMLHttpRequest/, /sendBeacon/, /WebSocket/, /localStorage/, /sessionStorage/, /indexedDB/, /document\.cookie/, /https?:\/\/(?!www\.w3\.org\/2000\/svg)/];
+    var hits = banned.filter(function (re) { return re.test(src); }).map(String);
+    check('No network calls, no stored data, no outside addresses in the tool', !hits.length, hits.join(', '));
+
+    U.fast(false);
+  }
+
+  var frame = document.getElementById('tool');
+  frame.addEventListener('load', function () {
+    var win;
+    try { win = frame.contentWindow; if (!win.Pip) throw new Error('no Pip'); }
+    catch (e) { check('The tool loads in the frame (open this page from a web server, not as a file)', false, String(e)); report(); return; }
+    run(win).then(report, function (e) { check('Checks ran to the end', false, String(e && e.stack || e)); report(); });
+  });
+})();
+</script>
+</body>
+</html>

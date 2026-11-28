@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip's Hopping Path</title>
+<meta name="description" content="Add and subtract stories on a number line for ages 7 to 9. Pip the frog acts out the child's own answer.">
+<style>
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('fonts/AtkinsonHyperlegible-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+:root {
+  --cream: #FFF8EC; --paper: #FFFFFF; --ink: #24264A; --ink-soft: #4A4B6B; --edge: #E5D6B8; --edge-strong: #B9A57E;
+  --water: #CDEBF7; --water-edge: #8CC7E3; --pad: #8BCB7E; --pad-edge: #3B7F3E;
+  --fwd: #1E8C7E; --fwd-bub: #FFD45C; --fwd-bub-edge: #A87900;
+  --back: #D4573A; --back-bub: #FFC9B8; --back-bub-edge: #A63B22;
+  --gap: #5B7A99; --go: #2F6DB5; --go-dark: #1F4F86; --glow: #FFD45C; --soon: #EEE9DF; --soon-ink: #5E5848;
+}
+* { box-sizing: border-box; }
+html { font-size: 100%; }
+html.big { font-size: 118%; }
+body { margin: 0; background: var(--cream); color: var(--ink); font-family: 'Atkinson Hyperlegible', Verdana, sans-serif; line-height: 1.45; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 4px solid var(--go); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+
+.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 3px solid var(--edge); background: var(--paper); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; }
+.brand svg { width: 42px; height: 36px; }
+.nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.nav button { min-height: 44px; padding: 0 14px; border-radius: 14px; border: 3px solid var(--edge); background: var(--cream); font-weight: 700; cursor: pointer; }
+.nav button[aria-pressed="true"] { border-color: var(--go); }
+
+main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; }
+h1, h2, h3 { line-height: 1.2; }
+h2 { font-size: 1.5rem; margin: 6px 0 12px; }
+
+.panel { background: var(--paper); border: 3px solid var(--edge); border-radius: 20px; padding: 14px 18px; margin-bottom: 14px; }
+.access { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
+.access label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
+.access input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--go); }
+.access select { min-height: 44px; border-radius: 12px; border: 3px solid var(--edge); background: var(--cream); padding: 0 8px; max-width: 100%; }
+
+.start { text-align: center; padding: 30px 10px; }
+.start svg { width: min(260px, 70vw); height: auto; }
+.big-btn { min-height: 60px; padding: 0 26px; border-radius: 18px; border: 3px solid transparent; font-size: 1.3rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.big-btn svg { width: 26px; height: 26px; flex: none; }
+.go { background: var(--go); color: #fff; border-color: var(--go-dark); }
+.soft { background: var(--paper); color: var(--ink); border-color: var(--edge-strong); }
+.big-btn:active { transform: translateY(2px); }
+
+.center { text-align: center; }
+.sizes { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 0 0 18px; }
+.size-btn { min-width: 180px; min-height: 64px; border-radius: 16px; border: 3px solid var(--edge-strong); background: var(--paper); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 16px; }
+.size-btn b { font-size: 1.15rem; }
+.size-btn span { font-size: .92rem; color: var(--ink-soft); }
+.size-btn[aria-pressed="true"] { border-color: var(--go); box-shadow: 0 0 0 3px #CFE0F5; background: #F3F8FD; }
+.ponds { position: relative; display: flex; flex-direction: column; gap: 22px; align-items: center; }
+.pond-row { position: relative; z-index: 1; display: flex; justify-content: center; gap: 16px; width: 100%; flex-wrap: wrap; }
+.pond-row.rev { flex-direction: row-reverse; }
+.trail { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.pond-btn { flex: 0 0 calc((100% - 64px) / 5); max-width: 190px; position: relative; aspect-ratio: 1 / 0.92; border-radius: 50% 50% 46% 46%; background: #DDF3D4; border: 4px solid var(--pad-edge); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px; cursor: pointer; text-align: center; }
+.pond-btn .no { width: 40px; height: 40px; border-radius: 50%; background: var(--paper); border: 3px solid var(--pad-edge); display: grid; place-items: center; font-weight: 700; font-size: 1.2rem; }
+.pond-btn .nm { font-weight: 700; font-size: 1.12rem; }
+.pond-btn .sub { font-size: .9rem; color: var(--ink-soft); }
+.pond-btn .star { position: absolute; top: 6px; right: 10px; font-weight: 700; font-size: .85rem; background: var(--fwd-bub); border: 2px solid var(--fwd-bub-edge); border-radius: 12px; padding: 1px 8px; }
+.pond-btn.soon { background: var(--soon); border-style: dashed; border-color: var(--edge-strong); cursor: default; }
+.pond-btn.soon .no { border-color: var(--edge-strong); }
+.pond-btn.soon .sub { color: var(--soon-ink); }
+
+.card { display: flex; gap: 14px; align-items: center; justify-content: center; }
+.card .say { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--edge-strong); background: var(--cream); cursor: pointer; display: grid; place-items: center; }
+.card .say svg { width: 28px; height: 28px; }
+.story { font-size: 1.5rem; flex: 0 1 auto; min-width: 0; text-align: center; }
+.story .num { display: inline-block; min-width: 1.5em; text-align: center; background: #FFE9A8; border-radius: 10px; padding: 0 .18em; font-weight: 700; font-size: 1.12em; transition: background .2s; }
+.story .glow, .story .act.glow { background: var(--glow); outline: 3px solid var(--fwd-bub-edge); border-radius: 8px; }
+.meta { display: flex; justify-content: center; align-items: center; gap: 28px; flex-wrap: wrap; margin-top: 8px; }
+.slots { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 36px; }
+.slot { width: 40px; height: 40px; font-size: 1.1rem; border-radius: 50%; border: 3px dashed var(--edge-strong); display: grid; place-items: center; font-weight: 700; background: var(--paper); }
+.slot.on.fwd { background: var(--fwd-bub); border: 3px solid var(--fwd-bub-edge); }
+.slot.on.back { background: var(--back-bub); border: 3px solid var(--back-bub-edge); }
+.slot.extra { border: 3px dashed var(--back-bub-edge); background: #FFF0EA; }
+.dots { display: flex; gap: 6px; align-items: center; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--pad-edge); background: var(--paper); }
+.dot.done { background: var(--pad); }
+.dot.now { box-shadow: 0 0 0 3px var(--fwd-bub); }
+
+.pond { background: var(--water); border: 3px solid var(--water-edge); border-radius: 24px; overflow: hidden; margin: 12px 0; touch-action: manipulation; }
+.pond svg { display: block; width: 100%; }
+.hit { fill: transparent; cursor: pointer; }
+.hit:focus { outline: none; }
+.hit:focus-visible { stroke: var(--go); stroke-width: 4; fill: rgba(47,109,181,.08); }
+.tap-frog { cursor: pointer; }
+.tap-frog:focus { outline: none; }
+.tap-frog:focus-visible .ring { stroke: var(--go); stroke-width: 4; }
+
+.prompt { font-size: 1.25rem; font-weight: 700; text-align: center; margin: 4px 0 10px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+.keypad { flex-basis: 100%; display: grid; grid-template-columns: repeat(5, 72px); justify-content: center; gap: 8px; }
+.keypad button { min-height: 52px; border-radius: 14px; border: 3px solid var(--edge-strong); background: var(--paper); font-weight: 700; font-size: 1.25rem; cursor: pointer; }
+.counter { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.2rem; padding: 6px 14px; border-radius: 16px; background: var(--paper); border: 3px solid var(--edge); }
+.counter b { display: inline-grid; place-items: center; min-width: 40px; height: 40px; border-radius: 50%; background: var(--fwd-bub); border: 3px solid var(--fwd-bub-edge); }
+
+.plain { background: var(--paper); border: 3px solid var(--edge); border-radius: 20px; padding: 10px 14px 14px; margin: 12px 0; text-align: center; }
+.plain svg { display: block; width: 100%; }
+.sentence { font-size: 2.1rem; font-weight: 700; letter-spacing: .04em; }
+.sentence + .sentence { font-size: 1.6rem; color: var(--ink-soft); }
+
+.done-card { text-align: center; }
+.done-card svg { width: min(220px, 60vw); height: auto; }
+
+.teach h3 { margin-top: 22px; }
+.teach table { border-collapse: collapse; width: 100%; font-size: .98rem; }
+.teach th, .teach td { border: 2px solid var(--edge); padding: 6px 8px; text-align: left; vertical-align: top; }
+.teach th { background: var(--cream); }
+.form { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; align-items: end; }
+.form label { min-width: 190px; }
+.swap { display: grid; gap: 12px; margin: 12px 0; }
+.swap-row { background: var(--paper); border: 3px solid var(--edge); border-radius: 20px; padding: 8px 14px 12px; text-align: center; }
+.swap-row.same { border-color: var(--fwd-bub-edge); background: #FFFBEB; }
+.swap-row svg { display: block; width: 100%; }
+.swap-name { font-weight: 700; font-size: 1.1rem; }
+.habit { width: 230px; min-height: 120px; flex-direction: column; text-align: center; font-size: 1.05rem; padding: 10px 14px; }
+.teach table { max-width: 900px; margin: 0 auto; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; }
+.form input, .form select { min-height: 48px; border-radius: 12px; border: 3px solid var(--edge-strong); background: var(--paper); padding: 0 10px; }
+.err { color: #A3261B; font-weight: 700; min-height: 1.4em; }
+.tag { display: inline-block; font-size: .85rem; font-weight: 700; background: #E3EEF9; border: 2px solid #9DB9DA; border-radius: 10px; padding: 0 8px; margin-left: 4px; }
+
+@media (max-width: 600px) {
+  .story { font-size: 1.22rem; }
+  .keypad { grid-template-columns: repeat(5, minmax(48px, 60px)); }
+  .pond-btn { flex-basis: calc((100% - 20px) / 3); aspect-ratio: 1; padding: 6px; }
+  .pond-btn .sub { display: none; }
+  .pond-btn .nm { font-size: .95rem; line-height: 1.15; }
+  .pond-btn .no { width: 32px; height: 32px; font-size: 1rem; }
+  .size-btn { min-width: 140px; padding: 6px 10px; }
+  .pond-row { gap: 10px; }
+  .big-btn { font-size: 1.12rem; padding: 0 16px; }
+  .sentence { font-size: 1.7rem; }
+}
+html.calm *, html.calm *::before, html.calm *::after { transition: none !important; animation: none !important; }
+@media print {
+  .top, .noprint { display: none !important; }
+  body { background: #fff; }
+}
+</style>
+</head>
+<body>
+<div id="live" class="sr" aria-live="polite"></div>
+
+<header class="top">
+  <div class="brand"><svg viewBox="-28 -50 56 54" aria-hidden="true" id="brand-frog"></svg><span>Pip's Hopping Path</span></div>
+  <nav class="nav" aria-label="Main">
+    <button type="button" id="nav-map">Ponds</button>
+    <button type="button" id="nav-access" aria-expanded="false" aria-controls="access">Sound and words</button>
+    <button type="button" id="nav-teach">For teachers</button>
+  </nav>
+</header>
+
+<main>
+  <section id="access" class="panel access" hidden aria-label="Sound and words">
+    <label><input type="checkbox" id="opt-voice" checked> Read aloud</label>
+    <label><input type="checkbox" id="opt-plip" checked> Hop sounds</label>
+    <label><input type="checkbox" id="opt-slow"> Slower voice</label>
+    <label><input type="checkbox" id="opt-big"> Bigger words</label>
+    <label><input type="checkbox" id="opt-calm"> Less motion</label>
+    <label>Voice <select id="opt-voice-pick" aria-label="Which voice reads aloud"><option value="">Best on this device</option></select></label>
+  </section>
+
+  <!-- Start: one tap wakes up sound on tablets -->
+  <section id="scr-start" class="start">
+    <svg viewBox="-60 -70 120 80" aria-hidden="true" id="start-frog"></svg>
+    <h1 style="font-size:2rem;margin:10px 0 6px">Pip's Hopping Path</h1>
+    <p style="font-size:1.2rem;margin:0 0 20px">Hop stories on a number line.</p>
+    <button type="button" class="big-btn go" id="btn-start">Tap to start</button>
+  </section>
+
+  <section id="scr-map" hidden>
+    <h2 class="center">Pick a stop</h2>
+    <div class="sizes" role="group" aria-label="Pond size">
+      <button type="button" class="size-btn" data-size="small" aria-pressed="true"><b>Small pond</b><span>Numbers to 10</span></button>
+      <button type="button" class="size-btn" data-size="big" aria-pressed="false"><b>Big pond</b><span>Numbers to 20</span></button>
+    </div>
+    <div class="ponds" id="ponds"></div>
+  </section>
+
+  <section id="scr-play" hidden>
+    <div class="panel">
+      <div class="card">
+        <button type="button" class="say" id="btn-say" aria-label="Hear it again"></button>
+        <div class="story" id="story"></div>
+      </div>
+      <div class="meta">
+        <div class="slots" id="slots" aria-hidden="true"></div>
+        <div class="dots" id="dots"></div>
+      </div>
+    </div>
+    <div class="pond" id="pond"><svg id="pond-svg" role="group" aria-label="The pond number line"></svg></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="controls" id="controls"></div>
+    <div class="plain" id="plain" hidden>
+      <svg id="plain-svg" aria-hidden="true"></svg>
+      <div id="sentences"></div>
+    </div>
+    <div class="swap" id="swap" hidden></div>
+  </section>
+
+  <section id="scr-teach" class="teach" hidden>
+    <h2>For teachers</h2>
+    <div class="panel">
+      <p><b>What it is.</b> Eight short stops for children in kindergarten through grade 2 who are stuck on add and subtract stories. The small pond uses numbers to 10 (kindergarten and early grade 1); the big pond uses numbers to 20 (grades 1 and 2). Every story happens on one number line. A join story is hops forward, a take-away story is hops back, and a compare story is the space between two frogs. The child sets up each story, taps an answer, and Pip acts out <i>their</i> answer. A mismatch shows up in the picture, so feedback needs almost no reading.</p>
+      <p><b>The main idea:</b> a hop is one space. The number on the line is where a hop ends. Hop numbers ride in yellow bubbles above the arcs, and place numbers sit on the line below, so "how many hops" and "where is Pip" never look alike.</p>
+    </div>
+
+    <h3>Make a story</h3>
+    <div class="panel">
+      <p style="margin-top:0">Pick the kind of story and the numbers, then play it with a child or a small group.</p>
+      <div class="form">
+        <label>Kind of story
+          <select id="mk-type">
+            <option value="join">Hop forward (add to)</option>
+            <option value="sep">Hop back (take away)</option>
+            <option value="cmp">Two frogs (compare)</option>
+          </select>
+        </label>
+        <label><span id="mk-a-label">Pip starts on</span><input id="mk-a" type="number" inputmode="numeric" min="0" max="20" value="4"></label>
+        <label><span id="mk-b-label">Number of hops</span><input id="mk-b" type="number" inputmode="numeric" min="0" max="20" value="3"></label>
+        <button type="button" class="big-btn go" id="mk-go">Play this story</button>
+      </div>
+      <div class="err" id="mk-err" role="alert"></div>
+    </div>
+
+    <h3>Learning targets</h3>
+    <table>
+      <thead><tr><th>Stop</th><th>I can…</th><th>Standard</th></tr></thead>
+      <tbody>
+        <tr><td>1. Line up</td><td>I can show that a number on the number line tells where a hop ends.</td><td>2.MD.6</td></tr>
+        <tr><td>2. What's a hop?</td><td>I can show that one hop forward is one more and one hop back is one less.</td><td>K.CC.4c, 1.OA.5</td></tr>
+        <tr><td>3. Hop forward</td><td>I can show an add-to story as hops forward and find where it ends.</td><td>1.OA.1, 2.OA.1, 2.MD.6</td></tr>
+        <tr><td>4. Hop back</td><td>I can show a take-away story as hops back.</td><td>K.OA.2, 1.OA.1, 2.MD.6</td></tr>
+        <tr><td>5. Mystery hops</td><td>I can find how many hops it takes to get from one number to another.</td><td>1.OA.1, 1.OA.8</td></tr>
+        <tr><td>6. Two frogs</td><td>I can find how many more or less by finding the space between two numbers.</td><td>1.OA.1, 1.OA.8, 2.OA.1</td></tr>
+        <tr><td>7. Pond friends</td><td>I can spot a counting mistake (counting the pad I start on, starting from zero, adding whenever I hear "more") and show the right count.</td><td>K.CC.4, 1.OA.5, 1.OA.1</td></tr>
+        <tr><td>8. Story swap</td><td>I can see that hopping back and finding the gap give the same answer.</td><td>1.OA.4, 2.OA.1, 2.MD.6</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Suggested routes</h3>
+    <ul>
+      <li><b>Counts the start mark</b> ("4, 5, 6, 7" for 4 + 3): stop 1, then stop 2, then stop 3. Watch whether they count hops or count numbers.</li>
+      <li><b>Can add but freezes on "how many more"</b>: stop 2's quick checks, then stop 6.</li>
+      <li><b>Counts the start pad, or always starts from zero</b>: Pond friends. Children often spot Cricket's and Turtle's habits faster than their own. Then go back to stop 3 and ask, "Are you counting like Cricket?"</li>
+      <li><b>Ready for more</b>: Story swap, then the big pond.</li>
+      <li><b>Small group</b>: use Make a story with one child at the screen and the others predicting first. Ask "What does one hop mean?" A child who answers "one more" has the idea. A child who answers "the green line" is still looking at the picture, not the math.</li>
+    </ul>
+
+    <h3>How the feedback works</h3>
+    <ul>
+      <li><b>Say it, see it, fix it.</b> The child commits to a number, Pip acts out that number, and the child fixes it with Add a hop or Take away a hop.</li>
+      <li><b>It never calls a right answer wrong,</b> and it never says "wrong." A mismatch is shown: empty hop slots, a gap still left between frogs, or a leapfrog past Lily.</li>
+      <li><b>The child sets up the story.</b> They tap where each frog starts and choose the way Pip hops. The picture shows only what the story gives. "Set it up for me" is there for anyone, any time.</li>
+      <li><b>The frog fades.</b> Every story ends on a plain number line with the number sentence built from the child's own hops.</li>
+      <li><b>A quick check comes back</b> in every set: "Pip hopped once. How many more is that?"</li>
+    </ul>
+
+    <h3>Supports built in</h3>
+    <ul>
+      <li>Every line is read aloud, with a replay button. Short words stay on screen.</li>
+      <li>Everything works by tapping or with the keyboard. Nothing needs dragging.</li>
+      <li>Hops forward and back differ by color, by arrow direction and by bubble shape, so color is never the only signal.</li>
+      <li>Sound and words settings: read aloud, hop sounds, slower voice, bigger words, less motion.</li>
+      <li>No scores, no accounts, nothing saved, nothing sent. Progress is described ("Pip crossed the pond") and is gone when the page closes.</li>
+    </ul>
+
+    <h3>Recordings</h3>
+    <p>Every spoken line has an ID. Drop a recording named after its ID into the <code>audio</code> folder (for example <code>audio/where-land.mp3</code>) and it plays in place of the device voice. <button type="button" class="big-btn soft" id="btn-script" style="min-height:44px;font-size:1rem">Open the recording script</button></p>
+  </section>
+
+  <section id="scr-script" class="teach" hidden>
+    <h2>Recording script</h2>
+    <div class="panel">
+      <p style="margin-top:0">Record each line as its own file and save it as <code>audio/&lt;ID&gt;.mp3</code> next to <code>index.html</code>. Story sentences are built from pieces, so record each piece and each number on its own, with a short breath of silence trimmed from each end. A sentence switches to your voice once every piece in it is recorded; until then the device voice reads the whole sentence, so the two voices never mix.</p>
+      <p id="script-count"></p>
+      <button type="button" class="big-btn soft noprint" onclick="window.print()" style="min-height:44px;font-size:1rem">Print</button>
+      <button type="button" class="big-btn soft noprint" id="btn-script-back" style="min-height:44px;font-size:1rem">Back to For teachers</button>
+    </div>
+    <table><thead><tr><th>ID (file name)</th><th>Say</th><th>Status</th></tr></thead><tbody id="script-rows"></tbody></table>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s) => document.querySelector(s);
+
+/* ================= Words (every spoken line has an ID) ================= */
+const LINES = {
+  'welcome': "Hi! I'm Pip. Let's hop!",
+  'pick-pond': 'Pick a pond to play.',
+  'lineup-tap': 'Tap a frog to give it a space.',
+  'lineup-full': 'Every frog has a space. Tap the button to make a number line.',
+  'lineup-morph': 'Each space is one hop. The number is at the end of the hop.',
+  'lineup-zero': 'The line starts at 0. Watch Pip hop.',
+  'hops-lands-on': 'hops. Pip lands on',
+  'hop-intro': 'Tap the hop buttons. Each hop is one space.',
+  'one-more': 'One more.',
+  'one-less': 'One less.',
+  'ready-hint': "When you are ready, tap the I'm ready button.",
+  'pip-is-on': 'Pip is on',
+  'pip-sits-on': 'Pip sits on',
+  'pip-starts-on': 'Pip starts on',
+  'lily-is-on': 'Lily is on',
+  'pip-hops': 'Pip hops',
+  'pip-hops-forward': 'Pip hops forward',
+  'pip-hops-back': 'Pip hops back',
+  'then-pip-takes': 'Then Pip takes',
+  'more': 'more',
+  'more-hops': 'more hops',
+  'back': 'back',
+  'where-land': 'Where does Pip land?',
+  'where-now': 'Where is Pip now?',
+  'q-pip-reach': 'How many hops does Pip need to reach Lily?',
+  'q-lily-catch': 'How many hops does Lily need to catch up to Pip?',
+  'q-how-many-more-is': 'How many more is',
+  'q-how-many-less-is': 'How many less is',
+  'than': 'than',
+  'q-how-far-behind': 'How far behind Lily is Pip?',
+  'pip-hopped-once': 'Pip hopped once.',
+  'q-more-is-that': 'How many more is that?',
+  'tap-pip-start': 'Tap where Pip starts.',
+  'tap-lily': 'Tap where Lily is.',
+  'which-way': 'Which way does Pip hop?',
+  'tap-land': 'Tap where Pip will land.',
+  'tap-hops': 'How many hops? Tap a number.',
+  'story-says': 'The story says',
+  'listen-again': 'Listen again.',
+  'look-hops': 'Look at the hops.',
+  'fix-hint': 'You can add a hop or take one away.',
+  'gap-left': 'Look. There is still a gap.',
+  'leap-pip': 'Whoa, leapfrog! Pip hopped past Lily.',
+  'leap-lily': 'Whoa, leapfrog! Lily hopped past Pip.',
+  'count-hops': 'Count the hops. One hop is one more.',
+  'help-setup': "Here, I'll set it up.",
+  'yay-1': 'You did it!',
+  'yay-2': 'Yes! That fits the story.',
+  'yay-3': 'Hop, hop, hooray!',
+  'and': 'and',
+  'more-is': 'more is',
+  'take-away': 'take away',
+  'is': 'is',
+  'more-than': 'more than',
+  'set-done': 'Pip crossed the pond! Great hopping.',
+  'pond-small': 'Small pond. Numbers up to 10.',
+  'pond-big': 'Big pond. Numbers up to 20.',
+  'berry-is-on': 'The berry is on',
+  'tap-berry': 'Tap where the berry is.',
+  'q-hops-to-berry': 'How many hops to the berry?',
+  'q-pip-get-berry': 'How many hops does Pip need to get the berry?',
+  'past-berry': 'Whoa! Pip hopped past the berry.',
+  'yum': 'Yum!',
+  'hop-home': 'Now hop back home.',
+  'home-yes': 'Pip is home. It checks!',
+  'home-no': 'That does not get back home.',
+  'cricket-is-on': 'Cricket is on',
+  'cricket-hops': 'Cricket hops',
+  'turtle-is-on': 'Turtle is on',
+  'turtle-hops': 'Turtle hops',
+  'kf-is-on': 'Keyword Frog is on',
+  'q-kf-reach': 'How many more hops to reach Lily?',
+  'where-he-lands': 'Where does he land?',
+  'meet-cricket': 'This is Cricket. Watch how Cricket counts.',
+  'meet-turtle': 'This is Turtle. Watch how Turtle counts.',
+  'meet-kf': 'This is Keyword Frog. Watch how he counts.',
+  'i-land-on': 'I land on',
+  'start-at-zero': 'I always start at zero!',
+  'more-means-add': 'More means add!',
+  'predict-q': 'Where will he land? Tap the pad.',
+  'you-figured': 'You figured out his habit!',
+  'watch-how': 'Watch how he counts.',
+  'watch-another': 'Watch one more.',
+  'catch-q': 'What is his habit?',
+  'habit-own-pad': 'He counts the pad he is sitting on.',
+  'habit-zero': 'He starts counting at zero.',
+  'habit-more': 'He adds when he hears more.',
+  'catch-yes': 'Yes! That is his habit.',
+  'catch-no': 'Watch him again.',
+  'help-q': 'Show him where he should land. Tap the pad.',
+  'thanks': 'Thanks! Now I get it.',
+  'friends-done': "Pip's friends learned to count the hops!",
+  'swap-intro': 'Same two numbers. Three stories.',
+  'swap-same': 'Hopping back and finding the gap give the same answer!'
+};
+for (let i = 0; i <= 20; i++) LINES['n' + i] = String(i);
+const ACT = new Set(['more', 'more-hops', 'pip-hops-forward', 'back', 'pip-hops-back']);
+const PUNCT = new Set(['.', '?', ',']);
+
+/* ================= Story templates ================= */
+/* Tokens: a line ID, a punctuation mark, or {v:'S'} for a number the story fills in. */
+const T = {
+  join: [
+    ['pip-is-on', {v:'S'}, '.', 'pip-hops', {v:'C'}, 'more', '.', 'where-land'],
+    ['pip-sits-on', {v:'S'}, '.', 'then-pip-takes', {v:'C'}, 'more-hops', '.', 'where-now'],
+    ['pip-starts-on', {v:'S'}, '.', 'pip-hops-forward', {v:'C'}, '.', 'where-land']
+  ],
+  sep: [
+    ['pip-is-on', {v:'S'}, '.', 'pip-hops', {v:'C'}, 'back', '.', 'where-land'],
+    ['pip-starts-on', {v:'S'}, '.', 'pip-hops-back', {v:'C'}, '.', 'where-now']
+  ],
+  /* A is the smaller number, B the bigger. The mover is the frog on A. */
+  cmp: [
+    { mover: 'pip',  t: ['pip-is-on', {v:'A'}, '.', 'lily-is-on', {v:'B'}, '.', 'q-pip-reach'] },
+    { mover: 'pip',  t: ['lily-is-on', {v:'B'}, '.', 'pip-is-on', {v:'A'}, '.', 'q-how-many-more-is', {v:'B'}, 'than', {v:'A'}, '?'] },
+    { mover: 'pip',  t: ['pip-is-on', {v:'A'}, '.', 'lily-is-on', {v:'B'}, '.', 'q-how-far-behind'] },
+    { mover: 'lily', t: ['pip-is-on', {v:'B'}, '.', 'lily-is-on', {v:'A'}, '.', 'q-lily-catch'] },
+    { mover: 'lily', t: ['lily-is-on', {v:'A'}, '.', 'pip-is-on', {v:'B'}, '.', 'q-how-many-less-is', {v:'A'}, 'than', {v:'B'}, '?'] }
+  ],
+  one: [['pip-hopped-once', 'q-more-is-that']],
+  /* Mystery hops: Pip on S, a berry on E. */
+  chg: [
+    ['pip-is-on', {v:'S'}, '.', 'berry-is-on', {v:'E'}, '.', 'q-hops-to-berry'],
+    ['berry-is-on', {v:'E'}, '.', 'pip-sits-on', {v:'S'}, '.', 'q-pip-get-berry']
+  ],
+  /* Pond friends tell their own stories. */
+  cricket: [['cricket-is-on', {v:'S'}, '.', 'cricket-hops', {v:'C'}, 'more', '.', 'where-he-lands']],
+  turtle: [['turtle-is-on', {v:'S'}, '.', 'turtle-hops', {v:'C'}, 'more', '.', 'where-he-lands']],
+  kf: [['kf-is-on', {v:'A'}, '.', 'lily-is-on', {v:'B'}, '.', 'q-kf-reach']]
+};
+
+/* Pond friends: each has a counting habit that gives a predictable (wrong) landing. */
+const FRIENDS = {
+  cricket: { name: 'Cricket', habit: 'habit-own-pad', meet: 'meet-cricket', land: (st) => st.S + st.C - 1 },
+  turtle: { name: 'Turtle', habit: 'habit-zero', meet: 'meet-turtle', land: (st) => st.C },
+  kf: { name: 'Keyword Frog', habit: 'habit-more', meet: 'meet-kf', land: (st) => st.A + st.B }
+};
+const FRIEND_ORDER = ['cricket', 'turtle', 'kf'];
+const HABITS = ['habit-own-pad', 'habit-zero', 'habit-more'];
+function friendStory(k, nums) {
+  if (k === 'kf') {
+    const st = makeStory('cmp', nums, 0);
+    st.friend = k; st.tokens = fill(T.kf[0], { A: nums.A, B: nums.B });
+    st.setup = [{ who: 'kf', at: nums.A, v: 'A' }, { who: 'lily', at: nums.B, v: 'B' }];
+    st.mover = 'kf';
+    return st;
+  }
+  const st = makeStory('join', nums, 0);
+  st.friend = k; st.tokens = fill(T[k][0], { S: nums.S, C: nums.C });
+  st.setup = [{ who: k, at: nums.S, v: 'S' }];
+  return st;
+}
+function friendLanding(st) { return FRIENDS[st.friend].land(st); }
+/* The landing a story should have, for any story kind. */
+function rightLanding(st) { return st.kind === 'land' ? st.answer : st.kind === 'hops' ? st.high : st.P + 1; }
+
+function fill(tpl, vals) {
+  return tpl.map(t => (t && typeof t === 'object') ? { n: vals[t.v], v: t.v } : t);
+}
+
+function makeStory(type, nums, ti) {
+  ti = ti || 0;
+  const st = { type: type, ti: ti };
+  if (type === 'join' || type === 'sep') {
+    st.S = nums.S; st.C = nums.C;
+    st.kind = 'land'; st.dir = type === 'join' ? 1 : -1;
+    st.start = nums.S; st.answer = nums.S + st.dir * nums.C;
+    st.setup = [{ who: 'pip', at: nums.S, v: 'S' }];
+    st.tokens = fill(T[type][ti], { S: nums.S, C: nums.C });
+  } else if (type === 'cmp') {
+    const tpl = T.cmp[ti];
+    st.A = nums.A; st.B = nums.B;
+    st.kind = 'hops'; st.mover = tpl.mover; st.target = tpl.mover === 'pip' ? 'lily' : 'pip';
+    st.low = nums.A; st.high = nums.B; st.answer = nums.B - nums.A;
+    const at = { pip: tpl.mover === 'pip' ? nums.A : nums.B, lily: tpl.mover === 'pip' ? nums.B : nums.A };
+    const order = [];
+    tpl.t.forEach((tok, i) => {
+      if (tok === 'pip-is-on' || tok === 'lily-is-on') {
+        const who = tok === 'pip-is-on' ? 'pip' : 'lily';
+        order.push({ who: who, at: at[who], v: tpl.t[i + 1].v });
+      }
+    });
+    st.setup = order;
+    st.tokens = fill(tpl.t, { A: nums.A, B: nums.B });
+  } else if (type === 'one') {
+    st.P = nums.P; st.kind = 'one'; st.start = nums.P; st.answer = 1; st.setup = [];
+    st.tokens = T.one[0].slice();
+  } else if (type === 'chg') {
+    st.S = nums.S; st.E = nums.E;
+    st.kind = 'hops'; st.mover = 'pip'; st.target = 'berry';
+    st.low = nums.S; st.high = nums.E; st.answer = nums.E - nums.S;
+    const tpl = T.chg[ti];
+    const order = [];
+    tpl.forEach((tok, i) => {
+      if (tok === 'pip-is-on' || tok === 'pip-sits-on') order.push({ who: 'pip', at: nums.S, v: 'S' });
+      if (tok === 'berry-is-on') order.push({ who: 'berry', at: nums.E, v: 'E' });
+    });
+    st.setup = order;
+    st.tokens = fill(tpl, { S: nums.S, E: nums.E });
+  }
+  return st;
+}
+
+/* The only check: the child's number equals the story's number. */
+function check(st, n) { return n === st.answer; }
+
+/* Where the child's answer puts the frog. */
+function actOut(st, n) {
+  if (st.kind === 'land') {
+    const h = n - st.start, dir = Math.sign(h);
+    const same = dir === st.dir || h === 0;
+    return { landing: n, hops: Math.abs(h), dir: dir, slotsOn: same ? Math.min(Math.abs(h), st.C) : 0,
+             extra: same ? Math.max(0, Math.abs(h) - st.C) : 0, fits: n === st.answer };
+  }
+  if (st.kind === 'hops') {
+    const landing = st.low + n;
+    return { landing: landing, hops: n, dir: 1, gapLeft: Math.max(0, st.high - landing),
+             past: Math.max(0, landing - st.high), fits: landing === st.high };
+  }
+  return { fits: n === 1 };
+}
+
+function sentence(st) {
+  if (st.type === 'join') return { text: [st.S + ' + ' + st.C + ' = ' + st.answer], tokens: [{n:st.S}, 'and', {n:st.C}, 'more-is', {n:st.answer}, '.'] };
+  if (st.type === 'sep') return { text: [st.S + ' − ' + st.C + ' = ' + st.answer], tokens: [{n:st.S}, 'take-away', {n:st.C}, 'is', {n:st.answer}, '.'] };
+  if (st.type === 'cmp') return { text: [st.A + ' + ' + st.answer + ' = ' + st.B, st.B + ' − ' + st.A + ' = ' + st.answer], tokens: [{n:st.B}, 'is', {n:st.answer}, 'more-than', {n:st.A}, '.'] };
+  if (st.type === 'chg') return { text: [st.S + ' + ' + st.answer + ' = ' + st.E, st.E + ' − ' + st.S + ' = ' + st.answer], tokens: [{n:st.S}, 'and', {n:st.answer}, 'more-is', {n:st.E}, '.'] };
+  return { text: [st.P + ' + 1 = ' + (st.P + 1)], tokens: [{n:st.P}, 'and', {n:1}, 'more-is', {n:st.P + 1}, '.'] };
+}
+
+function tokText(tok) {
+  if (tok && typeof tok === 'object') return String(tok.n);
+  if (PUNCT.has(tok)) return tok;
+  return LINES[tok] !== undefined ? LINES[tok] : '';
+}
+function toText(tokens) {
+  let s = '';
+  tokens.forEach(t => {
+    const w = tokText(t);
+    if (PUNCT.has(t)) s += w; else s += (s ? ' ' : '') + w;
+  });
+  return s;
+}
+function toIds(tokens) {
+  return tokens.filter(t => !PUNCT.has(t)).map(t => (t && typeof t === 'object') ? 'n' + t.n : t);
+}
+
+/* ================= Story sets ================= */
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const STOPS = [
+  { id: 1, name: 'Line up', sub: 'Frogs make a line', ready: true },
+  { id: 2, name: "What's a hop?", sub: 'One more, one less', ready: true },
+  { id: 3, name: 'Hop forward', sub: 'Add-to stories', ready: true },
+  { id: 4, name: 'Hop back', sub: 'Take-away stories', ready: true },
+  { id: 5, name: 'Mystery hops', sub: 'How many to the berry?', ready: true },
+  { id: 6, name: 'Two frogs', sub: 'Compare stories', ready: true },
+  { id: 7, name: 'Pond friends', sub: 'Catch their habits', ready: true },
+  { id: 8, name: 'Story swap', sub: 'Same numbers, new story', ready: true }
+];
+let SIZE = 'small';
+
+function buildSet(stopId, seed, size) {
+  size = size || SIZE;
+  const r = rng(seed);
+  const ri = (a, b) => a + Math.floor(r() * (b - a + 1));
+  if (size === 'small' && stopId >= 3) return buildSmall(stopId, r, ri);
+  const seen = new Set();
+  const uniq = (f) => {
+    let s;
+    for (let k = 0; k < 60; k++) {
+      s = f();
+      const key = s.type + ':' + [s.S, s.C, s.A, s.B, s.P].join(',');
+      if (!seen.has(key)) { seen.add(key); return s; }
+    }
+    return s;
+  };
+  const ten = (s) => { s.win = [0, 10]; return s; };
+  if (stopId === 1) {
+    return [ten(makeStory('join', { S: 0, C: ri(2, 4) }, 2)), ten(makeStory('join', { S: 0, C: ri(5, 8) }, 0))];
+  }
+  if (stopId === 2) {
+    return [ten(makeStory('one', { P: ri(2, 7) })), ten(makeStory('join', { S: ri(2, 8), C: 1 }, 0)), ten(makeStory('sep', { S: ri(3, 9), C: 1 }, 0))];
+  }
+  if (stopId === 3) {
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      if (i === 3) { out.push(uniq(() => makeStory('one', { P: ri(2, 15) }))); continue; }
+      out.push(uniq(() => { const C = ri(2, 6); const S = ri(1, 18 - C > 12 ? 12 : 18 - C); return makeStory('join', { S: S, C: C }, out.length % 3); }));
+    }
+    return out;
+  }
+  if (stopId === 6) {
+    const order = [0, 1, 2, 3, 4];
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+    const out = [];
+    let k = 0;
+    for (let i = 0; i < 6; i++) {
+      if (i === 3) { out.push(uniq(() => makeStory('one', { P: ri(2, 15) }))); continue; }
+      const ti = order[k++];
+      out.push(uniq(() => { const D = ri(2, 7); const A = ri(1, 18 - D > 12 ? 12 : 18 - D); return makeStory('cmp', { A: A, B: A + D }, ti); }));
+    }
+    return out;
+  }
+  if (stopId === 4) {
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      if (i === 3) { out.push(uniq(() => makeStory('one', { P: ri(2, 15) }))); continue; }
+      out.push(uniq(() => { const C = ri(2, 7); const S = ri(C + 2, 18); return makeStory('sep', { S: S, C: C }, out.length % 2); }));
+    }
+    return out;
+  }
+  if (stopId === 5) {
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      if (i === 3) { out.push(uniq(() => makeStory('one', { P: ri(2, 15) }))); continue; }
+      out.push(uniq(() => { const D = ri(2, 8); const S = ri(1, 18 - D > 12 ? 12 : 18 - D); return makeStory('chg', { S: S, E: S + D }, out.length % 2); }));
+    }
+    return out;
+  }
+  if (stopId === 7) return buildFriends(r, ri, 20);
+  if (stopId === 8) {
+    const S = ri(6, 12), C = ri(2, Math.min(S - 1, 20 - S));
+    return swapSet(S, C, null);
+  }
+  return [];
+}
+/* Small pond: every number from 0 to 10. */
+function buildSmall(stopId, r, ri) {
+  const seen = new Set();
+  const uniq = (f) => { let s; for (let k = 0; k < 60; k++) { s = f(); const key = s.type + ':' + [s.S, s.C, s.A, s.B, s.P, s.E].join(','); if (!seen.has(key)) { seen.add(key); return s; } } return s; };
+  const ten = (s) => { s.win = [0, 10]; return s; };
+  const one = () => ten(uniq(() => makeStory('one', { P: ri(2, 9) })));
+  const out = [];
+  const make = {
+    3: (i) => uniq(() => { const C = ri(2, 5); return makeStory('join', { S: ri(1, 10 - C), C: C }, i % 3); }),
+    4: (i) => uniq(() => { const C = ri(2, 5); return makeStory('sep', { S: ri(C + 1, 10), C: C }, i % 2); }),
+    5: (i) => uniq(() => { const D = ri(2, 6); const S = ri(1, 10 - D); return makeStory('chg', { S: S, E: S + D }, i % 2); }),
+    6: (i) => uniq(() => { const D = ri(2, 5); const A = ri(1, 10 - D); return makeStory('cmp', { A: A, B: A + D }, [0, 1, 2, 3, 4][i % 5]); })
+  };
+  if (make[stopId]) {
+    for (let i = 0; i < 6; i++) out.push(i === 3 ? one() : ten(make[stopId](i < 3 ? i : i - 1)));
+    return out;
+  }
+  if (stopId === 7) return buildFriends(r, ri, 10);
+  if (stopId === 8) { const S = ri(4, 7), C = ri(2, Math.min(S - 1, 10 - S)); return swapSet(S, C, [0, 10]); }
+  return [];
+}
+/* Story swap: S and C told three ways. Taking C from S and the gap from C to S give the same answer. */
+function swapSet(S, C, win) {
+  const set = [makeStory('join', { S: S, C: C }, 0), makeStory('sep', { S: S, C: C }, 0), makeStory('cmp', { A: C, B: S }, 0)];
+  if (win) set.forEach(s => { s.win = win.slice(); });
+  set.swap = true;
+  return set;
+}
+/* Pond friends: two stories to watch, one to predict, one spare to predict, one to help. */
+function buildFriends(r, ri, max) {
+  const rounds = {};
+  FRIEND_ORDER.forEach(k => {
+    const stories = [];
+    const seen = new Set();
+    while (stories.length < 5) {
+      let st;
+      if (k === 'kf') { const A = ri(1, Math.floor(max / 2) - 1), B = ri(A + 2, max - A); st = friendStory('kf', { A: A, B: B }); }
+      else { const C = ri(2, Math.min(6, max - 3)); const S = ri(2, max - C); st = friendStory(k, { S: S, C: C }); }
+      const key = [st.S, st.C, st.A, st.B].join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (max <= 10) st.win = [0, 10];
+      stories.push(st);
+    }
+    rounds[k] = stories;
+  });
+  return { friends: true, rounds: rounds, max: max };
+}
+
+function storyNums(st) {
+  if (st.friend) return st.kind === 'land' ? [st.start, st.answer, friendLanding(st), 0] : [st.low, st.high, friendLanding(st)];
+  if (st.kind === 'land') return [st.start, st.answer];
+  if (st.kind === 'hops') return [st.low, st.high];
+  return [st.P, st.P + 1];
+}
+function windowFor(st, span) {
+  if (st.win && span >= st.win[1] - st.win[0]) return st.win.slice();
+  if (span >= 20) return [0, 20];
+  const ns = storyNums(st), mn = Math.min.apply(null, ns), mx = Math.max.apply(null, ns);
+  if (mx - mn > span - 2) return [0, 20];
+  let lo = Math.max(0, mn - 1);
+  if (lo + span < mx + 1) lo = mx + 1 - span;
+  if (lo + span > 20) lo = 20 - span;
+  return [lo, lo + span];
+}
+
+/* ================= Settings ================= */
+const OPT = { voice: true, plip: true, slow: false, calm: false, fast: false, voiceName: '' };
+try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { OPT.calm = true; $('#opt-calm').checked = true; document.documentElement.classList.add('calm'); } } catch (e) {}
+const dur = (ms) => OPT.fast ? 0 : (OPT.calm ? Math.min(ms, 90) : ms);
+
+/* ================= Sound: recordings first, device voice second ================= */
+const REC = {};
+let player = null, actx = null, speakToken = 0;
+function allIds() { return Object.keys(LINES); }
+function probeRecordings() {
+  allIds().forEach(id => {
+    const a = new Audio();
+    a.preload = 'auto';
+    a.addEventListener('canplaythrough', () => { REC[id] = true; renderScript(); }, { once: true });
+    a.addEventListener('error', () => { REC[id] = false; }, { once: true });
+    a.src = 'audio/' + id + '.mp3';
+  });
+}
+function silentWavUrl() {
+  const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  try { player = new Audio(); player.src = silentWavUrl(); const p = player.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = new AC(); if (actx.resume) actx.resume(); } } catch (e) {}
+}
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if (OPT.voiceName) { const f = vs.find(v => v.name === OPT.voiceName); if (f) return f; }
+  const pref = [/natural/i, /google us english/i, /samantha/i, /aria/i, /jenny/i, /karen/i, /daniel/i];
+  for (const p of pref) { const f = vs.find(v => p.test(v.name)); if (f) return f; }
+  return vs.find(v => /en-US/i.test(v.lang)) || vs[0] || null;
+}
+function fillVoices() {
+  if (!('speechSynthesis' in window)) return;
+  const sel = $('#opt-voice-pick');
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  sel.innerHTML = '<option value="">Best on this device</option>' + vs.map(v => '<option>' + v.name.replace(/</g, '') + '</option>').join('');
+  sel.value = OPT.voiceName;
+}
+if ('speechSynthesis' in window) { speechSynthesis.onvoiceschanged = fillVoices; fillVoices(); }
+
+function stopSpeech() {
+  speakToken++;
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  try { if (player) { player.onended = null; player.pause(); } } catch (e) {}
+}
+function say(tokens) {
+  const text = toText(tokens);
+  $('#live').textContent = text;
+  stopSpeech();
+  /* Resolves when the words finish (or right away if sound is off), with a time limit so nothing waits forever. */
+  return new Promise((resolve) => {
+    if (!OPT.voice || OPT.fast) { resolve(); return; }
+    const my = speakToken;
+    let finished = false;
+    const done = () => { if (!finished) { finished = true; resolve(); } };
+    setTimeout(done, 1500 + text.length * (OPT.slow ? 110 : 85));
+    const ids = toIds(tokens);
+    if (player && ids.length && ids.every(id => REC[id])) {
+      let i = 0;
+      const next = () => {
+        if (my !== speakToken || i >= ids.length) { done(); return; }
+        player.onended = next;
+        player.src = 'audio/' + ids[i++] + '.mp3';
+        const p = player.play(); if (p && p.catch) p.catch(done);
+      };
+      next();
+      return;
+    }
+    if (!('speechSynthesis' in window)) { done(); return; }
+    setTimeout(() => {
+      if (my !== speakToken) { done(); return; }
+      const u = new SpeechSynthesisUtterance(text);
+      const v = pickVoice(); if (v) u.voice = v;
+      u.rate = OPT.slow ? 0.75 : 0.92; u.pitch = 1.05;
+      u.onend = done; u.onerror = done;
+      speechSynthesis.speak(u);
+    }, 40);
+  });
+}
+function plip(dir) {
+  if (!OPT.plip || !actx || OPT.fast) return;
+  try {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(dir < 0 ? 620 : 480, t);
+    o.frequency.exponentialRampToValueAtTime(dir < 0 ? 380 : 820, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.18);
+  } catch (e) {}
+}
+
+/* ================= SVG helpers and frogs ================= */
+function el(tag, attrs, kids) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (kids) kids.forEach(k => e.appendChild(k));
+  return e;
+}
+const FROG = {
+  pip:  { b: '#6CC36F', d: '#2E6B31', belly: '#CFF0C4' },
+  lily: { b: '#E58FB8', d: '#8E2F61', belly: '#FBD3E6' },
+  baby: { b: '#A6D86F', d: '#46752A', belly: '#E6F6D2' },
+  kf:   { b: '#F2A65A', d: '#8A4B12', belly: '#FDE3C4' }
+};
+/* Non-frog shapes, also about 50 units wide with feet at y = 0. */
+function otherShape(kind) {
+  const g = el('g', { class: 'frog-shape' });
+  const ink = '#24264A';
+  if (kind === 'berry') {
+    [[-7, -10], [7, -10], [0, -20], [0, -6]].forEach(([x, y]) => g.appendChild(el('circle', { cx: x, cy: y, r: 9, fill: '#E2425A', stroke: '#8E1F33', 'stroke-width': 2 })));
+    g.appendChild(el('path', { d: 'M0 -28 q 8 -10 16 -6 q -8 6 -16 6 z', fill: '#5CAF5E', stroke: '#2E6B31', 'stroke-width': 1.5 }));
+    g.appendChild(el('circle', { cx: -4, cy: -14, r: 2, fill: '#FFD1D9' }));
+    return g;
+  }
+  if (kind === 'cricket') {
+    g.appendChild(el('path', { d: 'M-18 -6 L-26 -22 M18 -6 L26 -22', stroke: '#4C5B2A', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+    g.appendChild(el('ellipse', { cx: 0, cy: -14, rx: 20, ry: 11, fill: '#9BB84A', stroke: '#4C5B2A', 'stroke-width': 2.5 }));
+    g.appendChild(el('circle', { cx: 14, cy: -26, r: 10, fill: '#9BB84A', stroke: '#4C5B2A', 'stroke-width': 2.5 }));
+    g.appendChild(el('path', { d: 'M18 -34 Q 24 -48 32 -46 M12 -35 Q 12 -50 20 -52', fill: 'none', stroke: '#4C5B2A', 'stroke-width': 2 }));
+    g.appendChild(el('circle', { cx: 18, cy: -28, r: 3.5, fill: '#fff', stroke: ink, 'stroke-width': 1.5 }));
+    g.appendChild(el('circle', { cx: 19, cy: -28, r: 1.6, fill: ink }));
+    g.appendChild(el('path', { d: 'M12 -21 q 5 3 9 0', fill: 'none', stroke: ink, 'stroke-width': 2, 'stroke-linecap': 'round' }));
+    return g;
+  }
+  if (kind === 'turtle') {
+    g.appendChild(el('ellipse', { cx: -14, cy: -3, rx: 6, ry: 4, fill: '#8CCB8A', stroke: '#2E6B31', 'stroke-width': 2 }));
+    g.appendChild(el('ellipse', { cx: 12, cy: -3, rx: 6, ry: 4, fill: '#8CCB8A', stroke: '#2E6B31', 'stroke-width': 2 }));
+    g.appendChild(el('circle', { cx: 22, cy: -14, r: 8, fill: '#8CCB8A', stroke: '#2E6B31', 'stroke-width': 2.5 }));
+    g.appendChild(el('path', { d: 'M-22 -6 A 20 17 0 0 1 18 -6 Z', fill: '#B98A4E', stroke: '#6B4A1E', 'stroke-width': 2.5 }));
+    g.appendChild(el('path', { d: 'M-12 -8 L -6 -18 L 4 -18 L 10 -8', fill: 'none', stroke: '#6B4A1E', 'stroke-width': 2 }));
+    g.appendChild(el('circle', { cx: 24, cy: -16, r: 2, fill: ink }));
+    g.appendChild(el('path', { d: 'M20 -11 q 3 2 6 0', fill: 'none', stroke: ink, 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    return g;
+  }
+  return g;
+}
+/* A frog 50 units wide with its feet at y = 0. */
+function frogShape(kind) {
+  if (!FROG[kind]) return otherShape(kind);
+  const c = FROG[kind];
+  const g = el('g', { class: 'frog-shape' });
+  const s = (attrs) => Object.assign({ fill: c.b, stroke: c.d, 'stroke-width': 2.5 }, attrs);
+  g.appendChild(el('ellipse', s({ cx: -17, cy: -3, rx: 9, ry: 4 })));
+  g.appendChild(el('ellipse', s({ cx: 17, cy: -3, rx: 9, ry: 4 })));
+  g.appendChild(el('ellipse', s({ cx: 0, cy: -19, rx: 24, ry: 17 })));
+  g.appendChild(el('ellipse', { cx: 0, cy: -14, rx: 14, ry: 9, fill: c.belly }));
+  g.appendChild(el('circle', s({ cx: -12, cy: -35, r: 8.5 })));
+  g.appendChild(el('circle', s({ cx: 12, cy: -35, r: 8.5 })));
+  g.appendChild(el('circle', { cx: -12, cy: -36, r: 5.5, fill: '#fff' }));
+  g.appendChild(el('circle', { cx: 12, cy: -36, r: 5.5, fill: '#fff' }));
+  g.appendChild(el('circle', { cx: -11, cy: -36, r: 2.8, fill: '#1d1d35' }));
+  g.appendChild(el('circle', { cx: 13, cy: -36, r: 2.8, fill: '#1d1d35' }));
+  g.appendChild(el('path', { d: 'M -9 -23 Q 0 -16 9 -23', fill: 'none', stroke: c.d, 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+  g.appendChild(el('circle', { cx: -15, cy: -24, r: 3, fill: '#F59AA0', opacity: 0.85 }));
+  g.appendChild(el('circle', { cx: 15, cy: -24, r: 3, fill: '#F59AA0', opacity: 0.85 }));
+  if (kind === 'lily') {
+    const f = el('g', { transform: 'translate(19 -45)' });
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      f.appendChild(el('circle', { cx: (Math.cos(a) * 4).toFixed(2), cy: (Math.sin(a) * 4).toFixed(2), r: 3.4, fill: '#FFF3A6', stroke: '#B8860B', 'stroke-width': 1 }));
+    }
+    f.appendChild(el('circle', { cx: 0, cy: 0, r: 2.6, fill: '#F2A33A' }));
+    g.appendChild(f);
+  }
+  if (kind === 'kf') {
+    /* Keyword Frog wears a plus sign: he adds whenever he hears "more". */
+    g.appendChild(el('circle', { cx: 0, cy: -14, r: 7, fill: '#fff', stroke: c.d, 'stroke-width': 2 }));
+    g.appendChild(el('path', { d: 'M -4 -14 h 8 M 0 -18 v 8', stroke: c.d, 'stroke-width': 2.4, 'stroke-linecap': 'round' }));
+  }
+  return g;
+}
+$('#brand-frog').appendChild(frogShape('pip'));
+(() => {
+  const s = $('#start-frog');
+  s.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 56, ry: 9, fill: '#8BCB7E', stroke: '#3B7F3E', 'stroke-width': 3 }));
+  const g = frogShape('pip'); g.setAttribute('transform', 'translate(0 -2) scale(1.3)'); s.appendChild(g);
+})();
+
+/* ================= Screens ================= */
+const SCREENS = ['start', 'map', 'play', 'teach', 'script'];
+function show(name) {
+  SCREENS.forEach(s => { $('#scr-' + s).hidden = s !== name; });
+  $('#nav-map').setAttribute('aria-pressed', String(name === 'map'));
+  $('#nav-teach').setAttribute('aria-pressed', String(name === 'teach' || name === 'script'));
+  if (name !== 'play') stopSpeech();
+  window.scrollTo(0, 0);
+}
+const DONE = {};
+/* The map: a path of lily pads in centered rows of at most five, joined by a dotted trail. */
+function renderMap() {
+  const box = $('#ponds');
+  box.innerHTML = '';
+  document.querySelectorAll('.size-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === SIZE)));
+  const rows = [STOPS.slice(0, 5), STOPS.slice(5)];
+  rows.forEach((stops, ri) => {
+    const row = document.createElement('div');
+    row.className = 'pond-row' + (ri % 2 ? ' rev' : '');
+    stops.forEach(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pond-btn' + (s.ready ? '' : ' soon');
+      b.innerHTML = '<span class="no">' + s.id + '</span><span class="nm">' + s.name + '</span><span class="sub">' + s.sub + '</span>' + (DONE[SIZE + s.id] ? '<span class="star">Crossed</span>' : '');
+      if (s.ready) b.addEventListener('click', () => startStop(s.id));
+      else b.setAttribute('aria-disabled', 'true');
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+  });
+  requestAnimationFrame(drawTrail);
+}
+function drawTrail() {
+  const box = $('#ponds');
+  if (!box || box.offsetParent === null) return;
+  const old = box.querySelector('.trail'); if (old) old.remove();
+  const r0 = box.getBoundingClientRect();
+  const pts = Array.from(box.querySelectorAll('.pond-btn')).map(b => { const r = b.getBoundingClientRect(); return [r.left - r0.left + r.width / 2, r.top - r0.top + r.height / 2]; });
+  if (pts.length < 2) return;
+  let d = 'M ' + pts[0][0] + ' ' + pts[0][1];
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; d += ' Q ' + ((x0 + x1) / 2) + ' ' + (Math.min(y0, y1) - 26) + ' ' + x1 + ' ' + y1; }
+  const svg = el('svg', { class: 'trail', width: r0.width, height: r0.height, 'aria-hidden': 'true' });
+  svg.appendChild(el('path', { d: d, fill: 'none', stroke: '#8CC7E3', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-dasharray': '2 14' }));
+  box.insertBefore(svg, box.firstChild);
+}
+
+/* ================= The pond ================= */
+let W = { lo: 0, hi: 20 };
+let G = null;
+let busy = false;
+const pondSvg = $('#pond-svg');
+let layers = {};
+
+function geo() {
+  const w = Math.max(300, $('#pond').clientWidth || 900);
+  const H = w < 600 ? 236 : 276;
+  const m = Math.max(22, Math.round(w * 0.035));
+  const span = W.hi - W.lo;
+  const u = (w - 2 * m) / span;
+  const lineY = H - 78;
+  return { w: w, H: H, m: m, u: u, lineY: lineY, x: (n) => m + (n - W.lo) * u,
+           size: Math.max(26, Math.min(u * 0.85, 54)), arcH: Math.max(28, Math.min(u * 0.78, 58)),
+           r: Math.max(10, Math.min(u * 0.3, 15)), font: Math.max(15, Math.min(u * 0.46, 22)) };
+}
+function narrowSpan() { return ($('#pond').clientWidth || 900) < 600 ? 10 : 20; }
+
+function renderPond(opts) {
+  opts = opts || {};
+  const g = geo();
+  pondSvg.setAttribute('viewBox', '0 0 ' + g.w + ' ' + g.H);
+  pondSvg.setAttribute('height', g.H);
+  pondSvg.innerHTML = '';
+  const defs = el('defs');
+  [['fwd', '#1E8C7E'], ['back', '#D4573A'], ['gap', '#5B7A99'], ['check', '#6B4FA0']].forEach(([k, c]) => {
+    defs.appendChild(el('marker', { id: 'ah-' + k, viewBox: '0 0 10 10', refX: 7, refY: 5, markerWidth: 3.6, markerHeight: 3.6, orient: 'auto-start-reverse' }, [el('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: c })]));
+  });
+  pondSvg.appendChild(defs);
+  for (let i = 0; i < 6; i++) {
+    pondSvg.appendChild(el('ellipse', { cx: (g.w * (0.1 + 0.17 * i)).toFixed(1), cy: (18 + (i % 3) * 14), rx: 26, ry: 4, fill: 'none', stroke: '#A9D8EE', 'stroke-width': 2 }));
+  }
+  const L = (id) => { const e = el('g', { id: 'ly-' + id }); pondSvg.appendChild(e); return e; };
+  layers = { line: L('line'), scene: L('scene'), arcs: L('arcs'), frogs: L('frogs'), bubs: L('bubs'), fx: L('fx'), hits: L('hits') };
+  const ln = layers.line;
+  if (opts.hideLine) ln.setAttribute('opacity', 0);
+  ln.appendChild(el('line', { x1: g.x(W.lo) - g.m * 0.6, x2: g.x(W.hi) + g.m * 0.6, y1: g.lineY, y2: g.lineY, stroke: '#24264A', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+  for (let n = W.lo; n <= W.hi; n++) {
+    const x = g.x(n);
+    ln.appendChild(el('ellipse', { cx: x, cy: g.lineY, rx: Math.min(g.u * 0.4, 20), ry: 6.5, fill: '#8BCB7E', stroke: '#3B7F3E', 'stroke-width': 2, class: 'lilypad' }));
+    ln.appendChild(el('line', { x1: x, x2: x, y1: g.lineY - 9, y2: g.lineY + 9, stroke: '#24264A', 'stroke-width': 3 }));
+    const glow = el('rect', { x: x - g.font * 0.85, y: g.lineY + 16, width: g.font * 1.7, height: g.font * 1.45, rx: 8, fill: '#FFD45C', stroke: '#A87900', 'stroke-width': 2, opacity: 0, id: 'glow-' + n });
+    ln.appendChild(glow);
+    const t = el('text', { x: x, y: g.lineY + 16 + g.font * 1.08, 'text-anchor': 'middle', 'font-size': g.font, 'font-weight': 700, fill: '#24264A', id: 'lab-' + n });
+    t.textContent = n;
+    ln.appendChild(t);
+  }
+  if (!opts.noHits) {
+    for (let n = W.lo; n <= W.hi; n++) {
+      const x = g.x(n);
+      const r = el('rect', { x: x - g.u / 2, y: 8, width: g.u, height: g.H - 16, rx: 10, class: 'hit', tabindex: 0, role: 'button', 'aria-label': 'Number ' + n, 'data-n': n });
+      r.addEventListener('click', () => onPad(n));
+      r.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPad(n); }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const nx = pondSvg.querySelector('.hit[data-n="' + (n + (e.key === 'ArrowRight' ? 1 : -1)) + '"]');
+          if (nx) nx.focus();
+        }
+      });
+      layers.hits.appendChild(r);
+    }
+  }
+  drawDyn();
+}
+
+function arcPath(g, a, b, h) {
+  const x1 = g.x(a), x2 = g.x(b), y = g.lineY - 7, xm = (x1 + x2) / 2;
+  const pad = Math.min(g.u * 0.12, 6) * Math.sign(b - a);
+  return 'M ' + (x1 + pad) + ' ' + y + ' Q ' + xm + ' ' + (y - 2 * h) + ' ' + (x2 - pad) + ' ' + y;
+}
+function drawHop(layer, g, hop, bubLayer) {
+  /* A "self" bubble: a friend counting the pad he is standing on. No arc, just the number over the pad. */
+  if (hop.a === hop.b) {
+    const cx = g.x(hop.a), cy = g.lineY - 7 - g.arcH;
+    const bg = el('g', { class: 'bubble self' });
+    bg.appendChild(el('circle', { cx: cx, cy: cy, r: g.r, fill: '#FFF0EA', stroke: '#A63B22', 'stroke-width': 2.5, 'stroke-dasharray': '4 3', class: 'bub' }));
+    const t = el('text', { x: cx, y: cy + g.r * 0.42, 'text-anchor': 'middle', 'font-size': g.r * 1.2, 'font-weight': 700, fill: '#24264A' });
+    t.textContent = hop.label;
+    bg.appendChild(t);
+    (bubLayer || layer).appendChild(bg);
+    return bg;
+  }
+  const style = hop.style;
+  const h = g.arcH * (hop.high ? 1.25 : 1) * (style === 'check' ? 1.45 : 1);
+  const color = style === 'back' ? '#D4573A' : style === 'gap' ? '#5B7A99' : style === 'check' ? '#6B4FA0' : '#1E8C7E';
+  const dashed = hop.extra || style === 'gap' || style === 'check';
+  const grp = el('g', { class: 'hop ' + style + (hop.extra ? ' extra' : '') });
+  grp.appendChild(el('path', { d: arcPath(g, hop.a, hop.b, h), fill: 'none', stroke: color, 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': dashed ? '7 7' : 'none', 'marker-end': 'url(#ah-' + (style === 'fwd' ? 'fwd' : style) + ')' }));
+  if (hop.label && style !== 'check') {
+    const cx = (g.x(hop.a) + g.x(hop.b)) / 2, cy = g.lineY - 7 - h;
+    const isBack = style === 'back';
+    const bg = el('g', { class: 'bubble' });
+    (bubLayer || grp).appendChild(bg);
+    bg.appendChild(el(isBack ? 'rect' : 'circle', isBack
+      ? { x: cx - g.r, y: cy - g.r, width: 2 * g.r, height: 2 * g.r, rx: 5, fill: '#FFC9B8', stroke: '#A63B22', 'stroke-width': 2.5, 'stroke-dasharray': hop.extra ? '4 3' : 'none' }
+      : { cx: cx, cy: cy, r: g.r, fill: hop.extra ? '#FFF0EA' : '#FFD45C', stroke: hop.extra ? '#A63B22' : '#A87900', 'stroke-width': 2.5, 'stroke-dasharray': hop.extra ? '4 3' : 'none', class: 'bub' }));
+    const t = el('text', { x: cx, y: cy + g.r * 0.42, 'text-anchor': 'middle', 'font-size': g.r * 1.2, 'font-weight': 700, fill: '#24264A' });
+    t.textContent = hop.label;
+    bg.appendChild(t);
+  }
+  layer.appendChild(grp);
+  return grp;
+}
+
+/* Hops from the frog's start to where it is now, drawn from state. */
+function computeHops() {
+  if (!G) return [];
+  if (G.mode === 'friends') return (G.fhops || []).concat(G.homeArcs || []);
+  return storyHops().concat(G.homeArcs || []);
+}
+function storyHops() {
+  const st = G.story, out = [];
+  if (G.mode === 'explore' || (st && st.kind === 'land')) {
+    const start = G.mode === 'explore' ? G.start : st.start;
+    if (G.pos === null || G.pos === undefined) return out;
+    const h = G.pos - start, dir = Math.sign(h);
+    for (let k = 1; k <= Math.abs(h); k++) {
+      const a = start + (k - 1) * dir;
+      const same = st && dir === st.dir;
+      out.push({ a: a, b: a + dir, style: dir > 0 ? 'fwd' : 'back', label: k, extra: !!(st && st.kind === 'land' && same && k > st.C) });
+    }
+  } else if (st && st.kind === 'hops' && G.setupDone) {
+    const n = G.pos - st.low;
+    for (let k = 1; k <= n; k++) { const a = st.low + k - 1; out.push({ a: a, b: a + 1, style: 'fwd', label: k, extra: k > st.answer, high: a + 1 === st.high && G.pos > st.high }); }
+    for (let a = Math.max(G.pos, st.low); a < st.high; a++) out.push({ a: a, b: a + 1, style: 'gap' });
+  } else if (st && st.kind === 'one' && G.hopped) {
+    out.push({ a: st.P, b: st.P + 1, style: 'fwd', label: 1 });
+  } else if (G.mode === 'lineup' && G.demoHops) {
+    for (let k = 1; k <= G.demoHops; k++) out.push({ a: k - 1, b: k, style: 'fwd', label: k });
+  }
+  return out;
+}
+
+const frogEls = {};
+function frogEl(who) {
+  if (!frogEls[who] || !layers.frogs.contains(frogEls[who])) {
+    const g = el('g', { class: 'frog ' + who });
+    g.appendChild(frogShape(who));
+    layers.frogs.appendChild(g);
+    frogEls[who] = g;
+  }
+  return frogEls[who];
+}
+function placeFrog(who, n, yOff, xOff) {
+  const g = geo();
+  const e = frogEl(who);
+  const s = g.size / 50;
+  e.setAttribute('transform', 'translate(' + (g.x(n) + (xOff || 0)) + ' ' + (g.lineY - 3 + (yOff || 0)) + ') scale(' + s.toFixed(3) + ')');
+}
+function drawDyn() {
+  if (!layers.arcs) return;
+  const g = geo();
+  layers.arcs.innerHTML = ''; layers.bubs.innerHTML = '';
+  computeHops().forEach(h => drawHop(layers.arcs, g, h, layers.bubs));
+  Object.keys(frogEls).forEach(k => { if (frogEls[k] && frogEls[k].parentNode) frogEls[k].parentNode.removeChild(frogEls[k]); delete frogEls[k]; });
+  if (!G || !G.frogs) return;
+  /* Draw in a fixed order; two characters on one pad stand side by side. */
+  const order = ['berry', 'lily', 'turtle', 'cricket', 'kf', 'pip'];
+  const here = order.filter(w => G.frogs[w] !== null && G.frogs[w] !== undefined);
+  here.forEach(who => {
+    const n = G.frogs[who];
+    const mates = here.filter(w => G.frogs[w] === n);
+    const i = mates.indexOf(who);
+    placeFrog(who, n, 0, mates.length > 1 ? (i === 0 ? g.size * 0.32 : -g.size * 0.32) : 0);
+  });
+}
+
+function wait(ms) { return new Promise(res => { if (OPT.fast || ms <= 0) res(); else setTimeout(res, ms); }); }
+function tween(ms, fn) {
+  return new Promise(res => {
+    const d = dur(ms);
+    if (d <= 0) { fn(1); res(); return; }
+    const t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / d); fn(k); if (k < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step);
+  });
+}
+async function hopFrog(who, from, to, opts) {
+  opts = opts || {};
+  const g = geo();
+  const x1 = g.x(from), x2 = g.x(to);
+  const peak = Math.max(30, Math.abs(x2 - x1) * 0.55) * (opts.high ? 1.9 : 1);
+  plip(Math.sign(to - from));
+  const e = frogEl(who), s = g.size / 50;
+  await tween(opts.ms || 380, (k) => {
+    const x = x1 + (x2 - x1) * k, y = -4 * peak * k * (1 - k);
+    e.setAttribute('transform', 'translate(' + x + ' ' + (g.lineY - 3 + y) + ') scale(' + s.toFixed(3) + ')');
+  });
+}
+async function wiggle(who) {
+  const e = frogEl(who);
+  const base = e.getAttribute('transform') || '';
+  await tween(500, (k) => { e.setAttribute('transform', base + ' rotate(' + (Math.sin(k * Math.PI * 4) * 12).toFixed(1) + ')'); });
+  e.setAttribute('transform', base);
+}
+async function stars(n) {
+  const g = geo();
+  const cx = g.x(n), cy = g.lineY - g.size * 0.6;
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const p = el('polygon', { points: '0,-7 2,-2 7,-2 3,1 5,7 0,3 -5,7 -3,1 -7,-2 -2,-2', fill: i % 2 ? '#FFD45C' : '#F59AA0', stroke: '#A87900', 'stroke-width': 1 });
+    layers.fx.appendChild(p); pts.push(p);
+  }
+  await tween(800, (k) => {
+    pts.forEach((p, i) => {
+      const a = i / pts.length * Math.PI * 2, d = 10 + k * g.size * 1.1;
+      p.setAttribute('transform', 'translate(' + (cx + Math.cos(a) * d) + ' ' + (cy + Math.sin(a) * d) + ') scale(' + (1.2 - k * 0.5) + ')');
+      p.setAttribute('opacity', String(1 - k * k));
+    });
+  });
+  pts.forEach(p => p.remove());
+}
+function glowPad(n) {
+  const r = $('#glow-' + n);
+  if (!r) return;
+  r.setAttribute('opacity', 1);
+  setTimeout(() => r.setAttribute('opacity', 0), OPT.fast ? 0 : 1800);
+}
+function glowCard(sel) {
+  document.querySelectorAll('#story ' + sel).forEach(e => { e.classList.add('glow'); setTimeout(() => e.classList.remove('glow'), OPT.fast ? 0 : 1800); });
+}
+
+/* ================= Card, controls, prompts ================= */
+function renderStoryText(tokens) {
+  const box = $('#story');
+  box.innerHTML = '';
+  let first = true;
+  tokens.forEach(t => {
+    if (PUNCT.has(t)) { box.appendChild(document.createTextNode(t)); return; }
+    if (!first) box.appendChild(document.createTextNode(' '));
+    first = false;
+    if (t && typeof t === 'object') {
+      const b = document.createElement('b'); b.className = 'num'; b.textContent = t.n; if (t.v) b.dataset.v = t.v; box.appendChild(b);
+    } else if (ACT.has(t)) {
+      const s = document.createElement('span'); s.className = 'act'; s.textContent = LINES[t]; box.appendChild(s);
+    } else box.appendChild(document.createTextNode(LINES[t]));
+  });
+  G.cardTokens = tokens;
+}
+function renderSlots() {
+  const box = $('#slots');
+  box.innerHTML = '';
+  const st = G && G.story;
+  if (!st || st.kind !== 'land' || !G.setupDone) return;
+  const r = actOut(st, G.pos === null ? st.start : G.pos);
+  const cls = st.dir > 0 ? 'fwd' : 'back';
+  for (let i = 1; i <= st.C; i++) {
+    const s = document.createElement('span');
+    s.className = 'slot ' + cls + (i <= r.slotsOn ? ' on' : '');
+    s.textContent = i <= r.slotsOn ? i : '';
+    box.appendChild(s);
+  }
+  for (let i = 1; i <= r.extra; i++) {
+    const s = document.createElement('span'); s.className = 'slot extra'; s.textContent = st.C + i; box.appendChild(s);
+  }
+}
+function renderDots() {
+  const box = $('#dots');
+  box.innerHTML = '';
+  if (!G || !G.set || G.set.length < 2) return;
+  G.set.forEach((s, i) => {
+    const d = document.createElement('span');
+    d.className = 'dot' + (i < G.idx ? ' done' : '') + (i === G.idx ? ' now' : '');
+    box.appendChild(d);
+  });
+  const sr = document.createElement('span'); sr.className = 'sr'; sr.textContent = 'Story ' + (G.idx + 1) + ' of ' + G.set.length; box.appendChild(sr);
+}
+function setPrompt(id) {
+  $('#prompt').textContent = id ? LINES[id] : '';
+}
+const ICON = {
+  speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>',
+  left: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5"/><path d="M11 6l-6 6 6 6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>',
+  again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>',
+  help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/></svg>'
+};
+$('#btn-say').innerHTML = ICON.speaker;
+function btn(label, icon, cls, fn, iconAfter) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'big-btn ' + cls;
+  b.innerHTML = (icon && !iconAfter ? ICON[icon] : '') + '<span>' + label + '</span>' + (icon && iconAfter ? ICON[icon] : '');
+  b.addEventListener('click', fn);
+  return b;
+}
+function controls(items) {
+  const box = $('#controls');
+  box.innerHTML = '';
+  items.forEach(i => box.appendChild(i));
+}
+function keypad() {
+  const k = document.createElement('div');
+  k.className = 'keypad';
+  const max = W.hi - W.lo <= 10 && W.hi <= 10 ? 10 : 20;
+  for (let n = 1; n <= max; n++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = n; b.setAttribute('aria-label', n + ' hops');
+    b.addEventListener('click', () => onKey(n));
+    k.appendChild(b);
+  }
+  return k;
+}
+function counter(label, n) {
+  const c = document.createElement('span');
+  c.className = 'counter';
+  c.innerHTML = label + ' <b>' + n + '</b>';
+  return c;
+}
+
+/* ================= Playing a set ================= */
+function freshG(extra) {
+  return Object.assign({ mode: 'story', story: null, phase: 'idle', pos: null, frogs: { pip: null, lily: null }, setupIdx: 0, setupDone: false, hopped: false, set: null, idx: 0 }, extra || {});
+}
+let current = { stop: null, seed: 1, custom: null };
+
+function startStop(id, seed) {
+  current = { stop: id, seed: seed || (Date.now() % 100000), custom: null };
+  show('play');
+  if (id === 1) return runLineup();
+  if (id === 2) return runExplore();
+  if (id === 7) return runFriends(buildSet(7, current.seed));
+  return playSet(buildSet(id, current.seed));
+}
+function playSet(set) {
+  G = freshG({ set: set, idx: 0 });
+  show('play');
+  return startStory(set[0]);
+}
+async function startStory(st) {
+  const set = G.set, idx = G.idx;
+  G = freshG({ set: set, idx: idx, story: st });
+  W = (() => { const w = windowFor(st, narrowSpan()); return { lo: w[0], hi: w[1] }; })();
+  $('#plain').hidden = true; $('#swap').hidden = true;
+  renderStoryText(st.tokens);
+  renderDots();
+  renderPond();
+  renderSlots();
+  if (st.kind === 'one') {
+    G.frogs.pip = st.P; G.pos = st.P; G.setupDone = true;
+    drawDyn();
+    setPrompt('');
+    controls([]);
+    busy = true;
+    say(st.tokens);
+    await wait(900);
+    await hopFrog('pip', st.P, st.P + 1);
+    G.frogs.pip = st.P + 1; G.pos = st.P + 1; G.hopped = true; G.phase = 'answer';
+    drawDyn();
+    busy = false;
+    askHops();
+    return;
+  }
+  G.phase = 'place';
+  promptPlace(true);
+}
+function promptPlace(withStory) {
+  const who = G.story.setup[G.setupIdx].who;
+  const id = who === 'pip' ? 'tap-pip-start' : who === 'berry' ? 'tap-berry' : 'tap-lily';
+  setPrompt(id);
+  controls([btn('Set it up for me', 'help', 'soft', onHelp), btn('Hear it again', 'again', 'soft', replay)]);
+  say(withStory ? G.story.tokens.concat([id]) : [id]);
+}
+function replay() {
+  if (!G) return;
+  const extra = $('#prompt').textContent ? Object.keys(LINES).find(k => LINES[k] === $('#prompt').textContent) : null;
+  say((G.cardTokens || []).concat(extra ? [extra] : []));
+}
+$('#btn-say').addEventListener('click', replay);
+
+const ON_ID = { pip: 'pip-is-on', lily: 'lily-is-on', berry: 'berry-is-on', cricket: 'cricket-is-on', turtle: 'turtle-is-on', kf: 'kf-is-on' };
+async function onPad(n) {
+  if (busy || !G) return;
+  if (G.mode === 'friends') return friendPad(n);
+  const st = G.story;
+  if (G.phase === 'place') {
+    const step = st.setup[G.setupIdx];
+    busy = true;
+    const was = G.frogs[step.who];
+    if (was === null || was === undefined) { G.frogs[step.who] = n; drawDyn(); await tween(220, () => {}); }
+    else { await hopFrog(step.who, was, n, { ms: 320 }); G.frogs[step.who] = n; drawDyn(); }
+    busy = false;
+    if (n === step.at) {
+      G.setupIdx++;
+      if (G.setupIdx < st.setup.length) { promptPlace(false); return; }
+      afterSetup();
+    } else {
+      glowPad(n);
+      glowCard('.num[data-v="' + step.v + '"]');
+      say([ON_ID[step.who], { n: n }, '.', 'story-says', { n: step.at }, '.']);
+    }
+    return;
+  }
+  if (G.phase === 'answer' && st && st.kind === 'land') return answerLand(n);
+}
+function afterSetup(quiet) {
+  const st = G.story;
+  G.setupDone = true;
+  if (st.kind === 'land') {
+    G.pos = st.start;
+    G.phase = 'choose';
+    renderSlots();
+    drawDyn();
+    setPrompt('which-way');
+    controls([
+      btn('Hop back', 'left', 'soft', () => onChoose(-1)),
+      btn('Hop forward', 'right', 'soft', () => onChoose(1), true),
+      btn('Set it up for me', 'help', 'soft', onHelp)
+    ]);
+    if (!quiet) say(['which-way']);
+  } else {
+    G.pos = st.low;
+    drawDyn();
+    askHops(quiet);
+  }
+}
+function askHops(quiet) {
+  G.phase = 'answer';
+  setPrompt(G.story.kind === 'one' ? 'q-more-is-that' : 'tap-hops');
+  controls([keypad(), btn('Hear it again', 'again', 'soft', replay)]);
+  if (G.story.kind !== 'one' && !quiet) say(['tap-hops']);
+}
+async function onChoose(dir, quiet) {
+  if (busy || !G || G.phase !== 'choose') return;
+  const st = G.story;
+  if (dir === st.dir) {
+    G.phase = 'answer';
+    setPrompt('tap-land');
+    controls([btn('Hear it again', 'again', 'soft', replay)]);
+    if (!quiet) say(['tap-land']);
+    return;
+  }
+  busy = true;
+  await wiggle('pip');
+  busy = false;
+  glowCard('.act');
+  say(['listen-again'].concat(st.tokens));
+}
+async function onHelp() {
+  if (busy || !G) return;
+  const st = G.story;
+  busy = true;
+  say(['help-setup']);
+  while (G.phase === 'place' && G.setupIdx < st.setup.length) {
+    const step = st.setup[G.setupIdx];
+    G.frogs[step.who] = step.at;
+    G.setupIdx++;
+  }
+  drawDyn();
+  await wait(300);
+  busy = false;
+  if (G.phase === 'place') {
+    afterSetup(true);
+    if (st.kind === 'land') await onChoose(st.dir, true);
+  } else if (G.phase === 'choose') {
+    await onChoose(st.dir, true);
+  }
+  if (st.kind === 'land') say(['help-setup', 'tap-land']);
+  else say(['help-setup', 'tap-hops']);
+}
+
+async function answerLand(n) {
+  const st = G.story;
+  busy = true;
+  G.phase = 'acting';
+  controls([]);
+  const dir = Math.sign(n - st.start);
+  let p = st.start;
+  while (p !== n) {
+    const q = p + dir;
+    await hopFrog('pip', p, q);
+    p = q; G.pos = p; G.frogs.pip = p;
+    drawDyn(); renderSlots();
+    await wait(90);
+  }
+  busy = false;
+  await evaluate(true);
+}
+async function onKey(n) {
+  if (busy || !G || G.phase !== 'answer') return;
+  const st = G.story;
+  if (st.kind === 'one') {
+    if (check(st, n)) return fit();
+    busy = true;
+    controls([]);
+    say(['count-hops']);
+    G.frogs.pip = st.P; G.pos = st.P; G.hopped = false; drawDyn();
+    await wait(700);
+    await hopFrog('pip', st.P, st.P + 1, { ms: 700 });
+    G.frogs.pip = st.P + 1; G.pos = st.P + 1; G.hopped = true; drawDyn();
+    const b = layers.bubs.querySelector('.bub');
+    if (b) b.setAttribute('stroke-width', 5);
+    busy = false;
+    askHops();
+    return;
+  }
+  busy = true;
+  G.phase = 'acting';
+  controls([]);
+  const target = st.high;
+  let p = st.low;
+  for (let k = 0; k < n && p < W.hi; k++) {
+    const q = p + 1;
+    await hopFrog(st.mover, p, q, { high: q === target && k < n - 1 });
+    p = q; G.pos = p; G.frogs[st.mover] = p;
+    drawDyn();
+    await wait(90);
+  }
+  busy = false;
+  await evaluate(true);
+}
+function isFit() {
+  const st = G.story;
+  if (st.kind === 'land') return G.pos === st.answer;
+  if (st.kind === 'hops') return G.pos === st.high;
+  return false;
+}
+function evaluate(speak) {
+  const st = G.story;
+  if (isFit()) return fit();
+  G.phase = 'fix';
+  const items = [btn('Take away a hop', 'minus', 'soft', () => fixHop(-1)), btn('Add a hop', 'plus', 'soft', () => fixHop(1))];
+  if (st.kind === 'hops') items.unshift(counter(st.mover === 'pip' ? "Pip's hops" : "Lily's hops", G.pos - st.low));
+  items.push(btn('Start over', 'again', 'soft', startOver));
+  setPrompt('fix-hint');
+  controls(items);
+  if (!speak) return;
+  if (st.kind === 'land') say(['look-hops', 'fix-hint']);
+  else if (G.pos < st.high) say(['gap-left', 'fix-hint']);
+  else say([st.target === 'berry' ? 'past-berry' : st.mover === 'pip' ? 'leap-pip' : 'leap-lily', 'fix-hint']);
+}
+/* Add a hop goes one more hop the story's way; Take away a hop undoes one. */
+async function fixHop(sign) {
+  if (busy || !G || G.phase !== 'fix') return;
+  const st = G.story;
+  const who = st.kind === 'hops' ? st.mover : 'pip';
+  const way = st.kind === 'land' ? st.dir : 1;
+  let q = G.pos + sign * way;
+  if (st.kind === 'hops' && q < st.low) return;
+  if (q < W.lo || q > W.hi) { busy = true; await wiggle(who); busy = false; return; }
+  busy = true;
+  const leap = st.kind === 'hops' && G.pos === st.high && q > st.high;
+  const rightward = q > G.pos;
+  await hopFrog(who, G.pos, q, { high: leap });
+  G.pos = q; G.frogs[who] = q;
+  drawDyn(); renderSlots();
+  busy = false;
+  if (isFit()) return fit();
+  say([rightward ? 'one-more' : 'one-less']);
+  evaluate(false);
+}
+function startOver() {
+  if (busy || !G) return;
+  const st = G.story;
+  if (st.kind === 'land') { G.pos = st.start; G.frogs.pip = st.start; G.phase = 'answer'; setPrompt('tap-land'); controls([btn('Hear it again', 'again', 'soft', replay)]); say(['tap-land']); }
+  else { G.pos = st.low; G.frogs[st.mover] = st.low; askHops(); }
+  drawDyn(); renderSlots();
+}
+
+const YAY = ['yay-1', 'yay-2', 'yay-3'];
+async function fit() {
+  const st = G.story;
+  G.phase = 'fit';
+  busy = true;
+  controls([]);
+  setPrompt('');
+  const where = st.kind === 'hops' ? st.high : G.pos;
+  const sen = sentence(st);
+  if (st.target === 'berry') { G.frogs.berry = null; drawDyn(); }
+  const talk = say([YAY[(G.idx + (st.S || st.A || st.P || 0)) % 3]].concat(st.target === 'berry' ? ['yum'] : [], sen.tokens, st.kind === 'one' ? [] : ['hop-home']));
+  await stars(where);
+  if (st.kind !== 'one') { await talk; await hopHome(st); }
+  showPlain(st, sen);
+  if (G.set && G.set.swap) G.set.done = (G.set.done || []).concat([st]);
+  if (!OPT.fast) { try { $('#plain').scrollIntoView({ block: 'nearest', behavior: OPT.calm ? 'auto' : 'smooth' }); } catch (e) {} }
+  busy = false;
+  const last = !G.set || G.idx >= G.set.length - 1;
+  controls([btn(last ? 'Finish' : 'Next story', 'right', 'go', nextStory, true)]);
+  const nb = $('#controls button'); if (nb && !OPT.fast) nb.focus({ preventScroll: true });
+}
+/* The check, made for little kids: hop back the story's hops and see if you get home. */
+async function hopBack(who, from, steps, d) {
+  G.homeArcs = [];
+  let p = from;
+  for (let k = 0; k < steps; k++) {
+    const q = p + d;
+    if (q < W.lo || q > W.hi) break;
+    await hopFrog(who, p, q, { ms: 300 });
+    G.homeArcs.push({ a: p, b: q, style: 'check' });
+    p = q; G.frogs[who] = p;
+    drawDyn();
+  }
+  return p;
+}
+async function hopHome(st) {
+  const who = st.kind === 'hops' ? st.mover : 'pip';
+  const home = st.kind === 'land' ? st.start : st.low;
+  const from = G.frogs[who];
+  setPrompt('hop-home');
+  const p = await hopBack(who, from, Math.abs(from - home), Math.sign(home - from));
+  G.pos = p;
+  glowPad(home);
+  setPrompt('home-yes');
+  await say(['home-yes']);
+  return p === home;
+}
+function showPlain(st, sen) {
+  const box = $('#plain');
+  box.hidden = false;
+  drawPlain($('#plain-svg'), st, W, Math.max(300, box.clientWidth - 28));
+  $('#sentences').innerHTML = sen.text.map(s => '<div class="sentence">' + s + '</div>').join('');
+}
+/* A plain number line (no frog) with the story's hops, drawn into any svg. */
+function drawPlain(svg, st, win, w) {
+  const H = 120;
+  const m = Math.max(22, Math.round(w * 0.035)), u = (w - 2 * m) / (win.hi - win.lo), y = 78;
+  const x = (n) => m + (n - win.lo) * u;
+  const W = win;
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + H);
+  svg.setAttribute('height', H);
+  svg.innerHTML = '';
+  const defs = el('defs');
+  [['pf', '#24264A']].forEach(([k, c]) => defs.appendChild(el('marker', { id: k, viewBox: '0 0 10 10', refX: 7, refY: 5, markerWidth: 5, markerHeight: 5, orient: 'auto-start-reverse' }, [el('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: c })])));
+  svg.appendChild(defs);
+  svg.appendChild(el('line', { x1: x(W.lo) - 10, x2: x(W.hi) + 10, y1: y, y2: y, stroke: '#24264A', 'stroke-width': 3 }));
+  let a0, a1;
+  if (st.kind === 'land') { a0 = st.start; a1 = st.answer; }
+  else if (st.kind === 'hops') { a0 = st.low; a1 = st.high; }
+  else { a0 = st.P; a1 = st.P + 1; }
+  const fs = Math.max(13, Math.min(u * 0.42, 19));
+  for (let n = W.lo; n <= W.hi; n++) {
+    svg.appendChild(el('line', { x1: x(n), x2: x(n), y1: y - 7, y2: y + 7, stroke: '#24264A', 'stroke-width': 2 }));
+    const key = n === a0 || n === a1;
+    const t = el('text', { x: x(n), y: y + 26, 'text-anchor': 'middle', 'font-size': key ? fs * 1.2 : fs, 'font-weight': key ? 700 : 400, fill: '#24264A' });
+    t.textContent = n;
+    svg.appendChild(t);
+  }
+  const dir = Math.sign(a1 - a0), h = Math.max(18, Math.min(u * 0.7, 34)), r = Math.max(9, Math.min(u * 0.26, 12));
+  for (let k = 1; k <= Math.abs(a1 - a0); k++) {
+    const a = a0 + (k - 1) * dir, b = a + dir, xm = (x(a) + x(b)) / 2;
+    svg.appendChild(el('path', { d: 'M ' + x(a) + ' ' + (y - 5) + ' Q ' + xm + ' ' + (y - 5 - 2 * h) + ' ' + x(b) + ' ' + (y - 5), fill: 'none', stroke: '#24264A', 'stroke-width': 2.5, 'marker-end': 'url(#pf)' }));
+    svg.appendChild(el('circle', { cx: xm, cy: y - 5 - h, r: r, fill: '#fff', stroke: '#24264A', 'stroke-width': 2 }));
+    const t = el('text', { x: xm, y: y - 5 - h + r * 0.42, 'text-anchor': 'middle', 'font-size': r * 1.15, 'font-weight': 700, fill: '#24264A' });
+    t.textContent = k;
+    svg.appendChild(t);
+  }
+}
+function nextStory() {
+  if (busy || !G) return;
+  if (G.set && G.idx < G.set.length - 1) { G.idx++; startStory(G.set[G.idx]); return; }
+  finishSet();
+}
+const SWAP_NAMES = { join: 'Hop forward', sep: 'Hop back', cmp: 'Two frogs: the gap' };
+function showSwap(set) {
+  const box = $('#swap');
+  box.innerHTML = '';
+  box.hidden = false;
+  const w = Math.max(300, box.clientWidth - 28);
+  set.forEach((st) => {
+    const panel = document.createElement('div');
+    panel.className = 'swap-row' + (st.type !== 'join' ? ' same' : '');
+    const h = document.createElement('div'); h.className = 'swap-name'; h.textContent = SWAP_NAMES[st.type];
+    const svg = el('svg', { 'aria-hidden': 'true' });
+    const win = windowFor(st, narrowSpan());
+    drawPlain(svg, st, { lo: win[0], hi: win[1] }, w);
+    const s = document.createElement('div'); s.className = 'sentence'; s.textContent = sentence(st).text[st.type === 'cmp' ? 1 : 0];
+    panel.appendChild(h); panel.appendChild(svg); panel.appendChild(s);
+    box.appendChild(panel);
+  });
+}
+function finishSet() {
+  const set = G && G.set;
+  if (current.stop) DONE[SIZE + current.stop] = true;
+  $('#plain').hidden = true; $('#swap').hidden = true;
+  if (set && set.swap) {
+    renderStoryText(['swap-same']);
+    $('#slots').innerHTML = ''; $('#dots').innerHTML = '';
+    G = freshG({ mode: 'done' });
+    showSwap(set);
+    setPrompt('');
+    controls([btn('Back to ponds', null, 'go', goMap), btn('Play again', 'again', 'soft', () => startStop(8))]);
+    say(['swap-same']);
+    return;
+  }
+  G = freshG({ mode: 'done' });
+  W = { lo: 0, hi: 10 };
+  renderStoryText(['set-done']);
+  $('#slots').innerHTML = ''; $('#dots').innerHTML = '';
+  renderPond({ noHits: true });
+  G.frogs = { pip: 5, lily: null };
+  drawDyn();
+  stars(5);
+  setPrompt('');
+  const items = current.custom
+    ? [btn('Make another story', 'again', 'go', () => show('teach')), btn('Back to ponds', null, 'soft', goMap)]
+    : [btn('Back to ponds', null, 'go', goMap), btn('Play again', 'again', 'soft', () => startStop(current.stop))];
+  controls(items);
+  say(['set-done']);
+}
+function goMap() { renderMap(); show('map'); say(['pick-pond']); }
+
+/* ================= Stop 1: line up ================= */
+async function runLineup() {
+  const N = 5;
+  G = freshG({ mode: 'lineup', N: N, placed: 0, set: null });
+  W = { lo: 0, hi: 10 };
+  $('#plain').hidden = true; $('#swap').hidden = true;
+  $('#slots').innerHTML = ''; $('#dots').innerHTML = '';
+  renderStoryText(['lineup-tap']);
+  renderPond({ hideLine: true, noHits: true });
+  const g = geo();
+  const sq = Math.min(g.u * 0.92, 64);
+  G.sq = sq;
+  const scene = layers.scene;
+  G.squares = []; G.labels = []; G.babies = [];
+  for (let i = 0; i < N; i++) {
+    const r = el('rect', { x: g.x(i) + 2, y: g.lineY - sq, width: g.u - 4, height: sq, rx: 6, fill: '#FFF8EC', stroke: '#B9A57E', 'stroke-width': 3 });
+    scene.appendChild(r); G.squares.push(r);
+  }
+  for (let i = 0; i < N; i++) {
+    const f = el('g', { class: 'tap-frog', tabindex: 0, role: 'button', 'aria-label': 'Frog ' + (i + 1) });
+    f.appendChild(el('circle', { class: 'ring', cx: 0, cy: -22, r: 30, fill: 'transparent', stroke: 'none' }));
+    f.appendChild(frogShape('baby'));
+    const bx = g.w - g.m - (N - 1 - i) * Math.max(34, g.u * 0.9) - 20, by = Math.max(70, g.lineY - sq - 30);
+    f.dataset.x = bx; f.dataset.y = by;
+    const s = (g.size * 0.8) / 50;
+    f.setAttribute('transform', 'translate(' + bx + ' ' + by + ') scale(' + s.toFixed(3) + ')');
+    f.addEventListener('click', placeBaby);
+    f.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); placeBaby(); } });
+    scene.appendChild(f); G.babies.push(f);
+  }
+  setPrompt('lineup-tap');
+  controls([btn('Hear it again', 'again', 'soft', replay)]);
+  say(['lineup-tap']);
+}
+async function placeBaby() {
+  if (busy || !G || G.mode !== 'lineup' || G.placed >= G.N) return;
+  busy = true;
+  const g = geo(), i = G.placed;
+  const f = G.babies[i];
+  const x1 = +f.dataset.x, y1 = +f.dataset.y, x2 = g.x(i) + g.u / 2, y2 = g.lineY - 6, s = (g.size * 0.8) / 50;
+  plip(1);
+  await tween(420, (k) => {
+    const x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k - Math.sin(k * Math.PI) * 50;
+    f.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + s.toFixed(3) + ')');
+  });
+  f.removeAttribute('tabindex'); f.setAttribute('aria-hidden', 'true');
+  const t = el('text', { x: x2, y: g.lineY - G.sq - 10, 'text-anchor': 'middle', 'font-size': g.font, 'font-weight': 700, fill: '#24264A' });
+  t.textContent = i + 1;
+  layers.scene.appendChild(t); G.labels.push(t);
+  say([{ n: i + 1 }]);
+  G.placed++;
+  busy = false;
+  if (G.placed < G.N) { const nx = G.babies[G.placed]; if (nx && !OPT.fast) nx.focus({ preventScroll: true }); return; }
+  renderStoryText(['lineup-full']);
+  setPrompt('');
+  controls([btn('Make a number line', 'right', 'go', morphLine, true)]);
+  say(['lineup-full']);
+}
+async function morphLine() {
+  if (busy || !G || G.mode !== 'lineup') return;
+  busy = true;
+  controls([]);
+  const g = geo(), N = G.N, sq = G.sq;
+  const arcs = [];
+  for (let i = 0; i < N; i++) {
+    const grp = drawHop(layers.scene, g, { a: i, b: i + 1, style: 'fwd', label: '' });
+    grp.setAttribute('opacity', 0);
+    arcs.push(grp);
+  }
+  const bubs = [];
+  for (let i = 0; i < N; i++) {
+    const c = el('circle', { cx: g.x(i) + g.u / 2, cy: g.lineY - 7 - g.arcH, r: g.r, fill: '#FFD45C', stroke: '#A87900', 'stroke-width': 2.5, opacity: 0 });
+    layers.scene.insertBefore(c, G.labels[0]); bubs.push(c);
+  }
+  for (let n = N + 1; n <= W.hi; n++) { const l = $('#lab-' + n); if (l) l.setAttribute('opacity', 0); }
+  const fromY = g.lineY - sq - 10, toY = g.lineY - 7 - g.arcH + g.r * 0.42;
+  say(['lineup-morph']);
+  await tween(1900, (k) => {
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    G.squares.forEach(r => { r.setAttribute('y', g.lineY - sq * (1 - e)); r.setAttribute('height', Math.max(0, sq * (1 - e))); r.setAttribute('opacity', 1 - e); });
+    G.babies.forEach(f => f.setAttribute('opacity', 1 - e));
+    arcs.forEach(a => a.setAttribute('opacity', e));
+    bubs.forEach(b => b.setAttribute('opacity', e));
+    G.labels.forEach(t => { t.setAttribute('y', fromY + (toY - fromY) * e); t.setAttribute('font-size', g.font + (g.r * 1.2 - g.font) * e); });
+    layers.line.setAttribute('opacity', e);
+  });
+  await wait(1600);
+  for (let n = N + 1; n <= W.hi; n++) { const l = $('#lab-' + n); if (l) l.setAttribute('opacity', 1); }
+  layers.scene.innerHTML = '';
+  G.demoHops = N;
+  drawDyn();
+  renderStoryText(['lineup-zero']);
+  say(['lineup-zero']);
+  await wait(1500);
+  G.frogs.pip = 0; drawDyn();
+  await wait(500);
+  for (let k = 1; k <= N; k++) {
+    await hopFrog('pip', k - 1, k, { ms: 520 });
+    G.frogs.pip = k; drawDyn();
+    const bub = layers.bubs.querySelectorAll('.bub')[k - 1];
+    if (bub) bub.setAttribute('stroke-width', 5);
+    await wait(160);
+  }
+  const t = [{ n: N }, 'hops-lands-on', { n: N }, '.'];
+  renderStoryText(t);
+  glowPad(N);
+  say(t);
+  await stars(N);
+  busy = false;
+  controls([btn('Next', 'right', 'go', () => { current.custom = null; playSet(buildSet(1, current.seed)); }, true)]);
+}
+
+/* ================= Stop 2: what's a hop? ================= */
+function runExplore() {
+  G = freshG({ mode: 'explore', start: 3, pos: 3, taps: 0, set: null });
+  G.frogs.pip = 3;
+  W = { lo: 0, hi: 10 };
+  $('#plain').hidden = true; $('#swap').hidden = true;
+  $('#slots').innerHTML = ''; $('#dots').innerHTML = '';
+  renderStoryText(['hop-intro']);
+  renderPond({ noHits: true });
+  setPrompt('');
+  exploreControls();
+  say(['hop-intro']);
+}
+function exploreControls() {
+  const items = [btn('Take away a hop', 'minus', 'soft', () => exploreHop(-1)), btn('Add a hop', 'plus', 'soft', () => exploreHop(1)), counter('Pip is on', G.pos)];
+  if (G.taps >= 4) items.push(btn("I'm ready", 'right', 'go', () => playSet(buildSet(2, current.seed)), true));
+  controls(items);
+}
+async function exploreHop(d) {
+  if (busy || !G || G.mode !== 'explore') return;
+  const q = G.pos + d;
+  if (q < W.lo || q > W.hi) { busy = true; await wiggle('pip'); busy = false; return; }
+  busy = true;
+  await hopFrog('pip', G.pos, q);
+  G.pos = q; G.frogs.pip = q; G.taps++;
+  drawDyn();
+  busy = false;
+  say([d > 0 ? 'one-more' : 'one-less', 'pip-is-on', { n: q }, '.'].concat(G.taps === 4 ? ['ready-hint'] : []));
+  exploreControls();
+}
+
+/* ================= Stop 7: pond friends ================= */
+/* Each friend: watch two stories, predict where he lands, name his habit, then help him. */
+let FR = null;
+function runFriends(data) {
+  FR = { data: data, fi: 0 };
+  show('play');
+  return friendRound();
+}
+function frStory(i) { return FR.data.rounds[FRIEND_ORDER[FR.fi]][i]; }
+function friendStage(st, phase) {
+  const k = st.friend;
+  G = freshG({ mode: 'friends', story: st, friend: k, fhops: [], phase: phase });
+  const win = windowFor(st, narrowSpan());
+  W = { lo: win[0], hi: win[1] };
+  $('#plain').hidden = true; $('#swap').hidden = true;
+  renderStoryText(st.tokens);
+  $('#slots').innerHTML = '';
+  const dots = $('#dots');
+  dots.innerHTML = FRIEND_ORDER.map((f, i) => '<span class="dot' + (i < FR.fi ? ' done' : '') + (i === FR.fi ? ' now' : '') + '"></span>').join('') + '<span class="sr">Friend ' + (FR.fi + 1) + ' of 3</span>';
+  G.frogs[k] = st.kind === 'land' ? st.start : st.low;
+  if (k === 'kf') G.frogs.lily = st.high;
+  renderPond();
+}
+/* The friend acts out his habit, counting out loud. */
+async function friendAct(st) {
+  const k = st.friend, land = friendLanding(st);
+  const start = st.kind === 'land' ? st.start : st.low;
+  G.fhops = []; G.homeArcs = [];
+  G.frogs[k] = start; drawDyn();
+  const counts = [];
+  if (k === 'cricket') {
+    G.fhops.push({ a: start, b: start, label: 1 }); counts.push({ n: 1 });
+    drawDyn(); plip(1); await wait(650);
+    let p = start;
+    for (let i = 2; i <= st.C; i++) { await hopFrog(k, p, p + 1); G.fhops.push({ a: p, b: p + 1, style: 'fwd', label: i }); p++; G.frogs[k] = p; counts.push(',', { n: i }); drawDyn(); await wait(140); }
+  } else if (k === 'turtle') {
+    say(['start-at-zero']);
+    await hopFrog(k, start, 0, { ms: 800 }); G.frogs[k] = 0; drawDyn(); await wait(500);
+    let p = 0;
+    for (let i = 1; i <= st.C; i++) { await hopFrog(k, p, p + 1); G.fhops.push({ a: p, b: p + 1, style: 'fwd', label: i }); p++; G.frogs[k] = p; counts.push(i > 1 ? ',' : null, { n: i }); drawDyn(); await wait(140); }
+  } else {
+    say(['more-means-add']);
+    await wait(700);
+    let p = start;
+    for (let i = 1; i <= st.B && p < W.hi; i++) { await hopFrog(k, p, p + 1, { high: p + 1 === st.high }); G.fhops.push({ a: p, b: p + 1, style: 'fwd', label: i, high: p + 1 === st.high }); p++; G.frogs[k] = p; drawDyn(); await wait(90); }
+    counts.push({ n: st.A }, 'and', { n: st.B }, 'more-is', { n: land }, '.');
+  }
+  await say(counts.filter(Boolean).concat(k === 'kf' ? [] : ['.', 'i-land-on', { n: land }, '.']));
+}
+async function friendRound() {
+  const k = FRIEND_ORDER[FR.fi];
+  FR.miss = 0;
+  const st = frStory(0);
+  friendStage(st, 'watch');
+  setPrompt('watch-how'); controls([]);
+  busy = true;
+  await say([FRIENDS[k].meet].concat(st.tokens));
+  await friendAct(st);
+  busy = false;
+  controls([btn('Watch one more', 'right', 'go', friendWatch2, true), btn('Watch again', 'again', 'soft', friendRound)]);
+}
+async function friendWatch2() {
+  if (busy) return;
+  const st = frStory(1);
+  friendStage(st, 'watch');
+  setPrompt('watch-how'); controls([]);
+  busy = true;
+  await say(st.tokens);
+  await friendAct(st);
+  busy = false;
+  controls([btn('Now you predict', 'right', 'go', () => friendPredict(2), true)]);
+}
+function friendPredict(i) {
+  if (busy) return;
+  const st = frStory(i);
+  friendStage(st, 'predict');
+  setPrompt('predict-q');
+  controls([btn('Hear it again', 'again', 'soft', replay)]);
+  say(st.tokens.concat(['predict-q']));
+}
+async function friendPad(n) {
+  if (busy || !G) return;
+  const st = G.story, k = G.friend;
+  if (G.phase === 'predict') {
+    busy = true; G.phase = 'acting'; controls([]);
+    G.guess = n; glowPad(n);
+    await friendAct(st);
+    busy = false;
+    if (n === friendLanding(st)) {
+      glowPad(n);
+      await stars(n);
+      await say(['you-figured']);
+      return friendCatch();
+    }
+    FR.miss++;
+    glowPad(friendLanding(st));
+    setPrompt('watch-how');
+    say(['watch-how']);
+    controls(FR.miss < 2 ? [btn('Predict another', 'right', 'go', () => friendPredict(3), true)] : [btn('Next', 'right', 'go', friendCatch, true)]);
+    return;
+  }
+  if (G.phase === 'help') {
+    busy = true; G.phase = 'acting'; controls([]);
+    const start = st.kind === 'land' ? st.start : st.low;
+    G.fhops = []; G.homeArcs = [];
+    let p = start; const d = Math.sign(n - start);
+    for (let i = 1; p !== n; i++) { await hopFrog(k, p, p + d); G.fhops.push({ a: p, b: p + d, style: d > 0 ? 'fwd' : 'back', label: i }); p += d; G.frogs[k] = p; drawDyn(); await wait(90); }
+    let ok;
+    if (st.kind === 'land') {
+      await say(['hop-home']);
+      const back = await hopBack(k, p, st.C, -1);
+      ok = back === start;
+    } else ok = n === st.high;
+    busy = false;
+    if (ok) {
+      await stars(n);
+      setPrompt('thanks');
+      await say(st.kind === 'land' ? ['home-yes', 'thanks'] : ['thanks']);
+      FR.fi++;
+      controls(FR.fi < FRIEND_ORDER.length ? [btn('Next friend', 'right', 'go', friendRound, true)] : [btn('Finish', 'right', 'go', friendsDone, true)]);
+    } else {
+      setPrompt('help-q');
+      say([st.kind === 'land' ? 'home-no' : (n < st.high ? 'gap-left' : 'leap-pip'), 'help-q']);
+      G.phase = 'help';
+      G.frogs[k] = start; G.fhops = []; G.homeArcs = []; drawDyn();
+    }
+  }
+}
+async function pickHabit(h) {
+  if (busy || !G || G.phase !== 'catch') return;
+  const k = G.friend;
+  if (h === FRIENDS[k].habit) {
+    busy = true;
+    await say(['catch-yes']);
+    busy = false;
+    return friendHelp();
+  }
+  busy = true;
+  await say(['catch-no']);
+  const st = frStory(0);
+  friendStage(st, 'watch');
+  await friendAct(st);
+  busy = false;
+  friendCatch(k);
+}
+function friendCatch(k) {
+  if (k) G.friend = k;
+  G.phase = 'catch';
+  renderStoryText(['catch-q']);
+  setPrompt('');
+  controls(HABITS.map(h => {
+    const b = btn(LINES[h], null, 'soft habit', () => pickHabit(h));
+    b.insertAdjacentHTML('afterbegin', HABIT_PIC[h]);
+    return b;
+  }));
+  say(['catch-q', 'habit-own-pad', 'habit-zero', 'habit-more']);
+}
+/* Pictures for the habit cards, so children who can't read yet can choose. */
+const HABIT_PIC = {
+  'habit-own-pad': '<svg viewBox="0 0 60 44" aria-hidden="true" style="width:60px;height:44px"><ellipse cx="30" cy="38" rx="20" ry="5" fill="#8BCB7E" stroke="#3B7F3E" stroke-width="2"/><circle cx="30" cy="14" r="11" fill="#FFF0EA" stroke="#A63B22" stroke-width="2.5" stroke-dasharray="4 3"/><text x="30" y="19" text-anchor="middle" font-size="14" font-weight="700" fill="#24264A">1</text><path d="M30 26 v7" stroke="#A63B22" stroke-width="2.5"/></svg>',
+  'habit-zero': '<svg viewBox="0 0 60 44" aria-hidden="true" style="width:60px;height:44px"><circle cx="16" cy="22" r="13" fill="#FFE9A8" stroke="#A87900" stroke-width="2.5"/><text x="16" y="28" text-anchor="middle" font-size="17" font-weight="700" fill="#24264A">0</text><path d="M30 22 h20" stroke="#24264A" stroke-width="3" stroke-linecap="round"/><path d="M44 16 l7 6 l-7 6" fill="none" stroke="#24264A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  'habit-more': '<svg viewBox="0 0 60 44" aria-hidden="true" style="width:60px;height:44px"><circle cx="30" cy="22" r="17" fill="#FDE3C4" stroke="#8A4B12" stroke-width="2.5"/><path d="M21 22 h18 M30 13 v18" stroke="#8A4B12" stroke-width="4" stroke-linecap="round"/></svg>'
+};
+function friendHelp() {
+  const st = frStory(4);
+  friendStage(st, 'help');
+  setPrompt('help-q');
+  controls([btn('Hear it again', 'again', 'soft', replay)]);
+  say(st.tokens.concat(['help-q']));
+}
+function friendsDone() {
+  DONE[SIZE + 7] = true;
+  G = freshG({ mode: 'done' });
+  W = { lo: 0, hi: 10 };
+  renderStoryText(['friends-done']);
+  $('#slots').innerHTML = ''; $('#dots').innerHTML = '';
+  renderPond({ noHits: true });
+  G.frogs = { pip: 5, cricket: 3, turtle: 7, kf: null, lily: null };
+  drawDyn();
+  stars(5);
+  setPrompt('');
+  controls([btn('Back to ponds', null, 'go', goMap), btn('Play again', 'again', 'soft', () => startStop(7))]);
+  say(['friends-done']);
+}
+
+/* ================= Teachers: make a story ================= */
+function mkLabels() {
+  const t = $('#mk-type').value;
+  $('#mk-a-label').textContent = t === 'cmp' ? 'Pip is on' : 'Pip starts on';
+  $('#mk-b-label').textContent = t === 'cmp' ? 'Lily is on' : 'Number of hops';
+  $('#mk-err').textContent = '';
+}
+$('#mk-type').addEventListener('change', mkLabels);
+['#mk-a', '#mk-b'].forEach(s => $(s).addEventListener('input', () => { $('#mk-err').textContent = ''; }));
+function validateCustom(type, a, b) {
+  const ok = (v) => Number.isInteger(v) && v >= 0 && v <= 20;
+  if (!ok(a) || !ok(b)) return 'Use whole numbers from 0 to 20.';
+  if (type === 'join') { if (b < 1) return 'Pick at least 1 hop.'; if (a + b > 20) return 'Pip would land past 20. Try smaller numbers.'; }
+  if (type === 'sep') { if (b < 1) return 'Pick at least 1 hop.'; if (a - b < 0) return 'Pip would land below 0. Try a bigger start or fewer hops.'; }
+  if (type === 'cmp' && a === b) return 'Put Pip and Lily on different numbers.';
+  return '';
+}
+function customStory(type, a, b) {
+  if (type === 'join') return makeStory('join', { S: a, C: b }, b === 1 ? 0 : 0);
+  if (type === 'sep') return makeStory('sep', { S: a, C: b }, 0);
+  return a < b ? makeStory('cmp', { A: a, B: b }, 0) : makeStory('cmp', { A: b, B: a }, 3);
+}
+$('#mk-go').addEventListener('click', () => {
+  const type = $('#mk-type').value, a = Number($('#mk-a').value), b = Number($('#mk-b').value);
+  const err = validateCustom(type, a, b);
+  if (err) { $('#mk-err').textContent = err; return; }
+  current = { stop: null, seed: 1, custom: true };
+  playSet([customStory(type, a, b)]);
+});
+
+/* ================= Recording script ================= */
+function renderScript() {
+  const rows = $('#script-rows');
+  if (!rows) return;
+  const ids = allIds();
+  rows.innerHTML = ids.map(id => '<tr><td><code>' + id + '.mp3</code></td><td>' + LINES[id].replace(/</g, '&lt;') + (/^n\d+$/.test(id) ? ' (the number)' : '') + '</td><td>' + (REC[id] ? 'Recorded' : 'Device voice') + '</td></tr>').join('');
+  const done = ids.filter(id => REC[id]).length;
+  $('#script-count').textContent = done + ' of ' + ids.length + ' lines recorded.';
+}
+
+/* ================= Wiring ================= */
+$('#btn-start').addEventListener('click', () => {
+  unlockAudio();
+  probeRecordings();
+  renderMap();
+  show('map');
+  say(['welcome', 'pick-pond']);
+});
+$('#nav-map').addEventListener('click', () => { renderMap(); show('map'); });
+document.querySelectorAll('.size-btn').forEach(b => b.addEventListener('click', () => {
+  SIZE = b.dataset.size;
+  renderMap();
+  say([SIZE === 'small' ? 'pond-small' : 'pond-big']);
+}));
+window.addEventListener('resize', () => { if (!$('#scr-map').hidden) drawTrail(); });
+$('#nav-teach').addEventListener('click', () => show('teach'));
+$('#btn-script').addEventListener('click', () => { renderScript(); show('script'); });
+$('#btn-script-back').addEventListener('click', () => show('teach'));
+$('#nav-access').addEventListener('click', () => {
+  const p = $('#access'), open = p.hidden;
+  p.hidden = !open;
+  $('#nav-access').setAttribute('aria-expanded', String(open));
+});
+$('#opt-voice').addEventListener('change', (e) => { OPT.voice = e.target.checked; if (!OPT.voice) stopSpeech(); });
+$('#opt-plip').addEventListener('change', (e) => { OPT.plip = e.target.checked; });
+$('#opt-slow').addEventListener('change', (e) => { OPT.slow = e.target.checked; });
+$('#opt-big').addEventListener('change', (e) => { document.documentElement.classList.toggle('big', e.target.checked); });
+$('#opt-calm').addEventListener('change', (e) => { OPT.calm = e.target.checked; document.documentElement.classList.toggle('calm', e.target.checked); });
+$('#opt-voice-pick').addEventListener('change', (e) => { OPT.voiceName = e.target.value; say(['welcome']); });
+
+let lastW = 0;
+window.addEventListener('resize', () => {
+  if ($('#scr-play').hidden || !G || busy) return;
+  const w = $('#pond').clientWidth;
+  if (Math.abs(w - lastW) < 8) return;
+  lastW = w;
+  if (G.mode === 'story' && G.story) { const win = windowFor(G.story, narrowSpan()); W = { lo: win[0], hi: win[1] }; }
+  if (G.mode === 'lineup') return;
+  renderPond({ noHits: G.mode !== 'story' });
+  if (!$('#plain').hidden && G.story) showPlain(G.story, sentence(G.story));
+});
+
+if (location.hash === '#teachers') show('teach');
+
+/* ================= For the checks page ================= */
+window.Pip = {
+  api: { LINES: LINES, T: T, STOPS: STOPS, makeStory: makeStory, check: check, actOut: actOut, sentence: sentence, buildSet: buildSet, windowFor: windowFor, toText: toText, toIds: toIds, validateCustom: validateCustom, customStory: customStory,
+         FRIENDS: FRIENDS, FRIEND_ORDER: FRIEND_ORDER, HABITS: HABITS, friendStory: friendStory, friendLanding: friendLanding, rightLanding: rightLanding, swapSet: swapSet },
+  ui: {
+    fast: (on) => { OPT.fast = !!on; },
+    play: (st) => { current = { stop: null, seed: 1, custom: true }; return playSet([st]); },
+    startStop: startStop,
+    size: (s) => { SIZE = s; },
+    friends: (data) => runFriends(data), watch2: () => friendWatch2(), predict: (i) => friendPredict(i), catchPick: (h) => pickHabit(h),
+    friendsState: () => ({ fi: FR && FR.fi, miss: FR && FR.miss, phase: G && G.phase, friend: G && G.friend, frogs: G && Object.assign({}, G.frogs), home: G && (G.homeArcs || []).length, fhops: G && (G.fhops || []).map(h => h.label).join(',') }),
+    swapShown: () => !$('#swap').hidden && $('#swap').querySelectorAll('.swap-row').length,
+    tapPad: onPad, choose: onChoose, key: onKey, add: () => fixHop(1), take: () => fixHop(-1), help: onHelp, next: nextStory,
+    tapFrog: placeBaby, morph: morphLine, explore: exploreHop,
+    state: () => ({ phase: G && G.phase, mode: G && G.mode, pos: G && G.pos, frogs: G && Object.assign({}, G.frogs), hops: computeHops(), win: [W.lo, W.hi], prompt: $('#prompt').textContent,
+                    slotsOn: document.querySelectorAll('#slots .slot.on').length, slotsExtra: document.querySelectorAll('#slots .slot.extra').length,
+                    plain: !$('#plain').hidden, sentences: Array.from(document.querySelectorAll('#sentences .sentence')).map(e => e.textContent), placed: G && G.placed }),
+    show: show
+  }
+};
+})();
+</script>
+</body>
+</html>

@@ -324,6 +324,17 @@
     check('Story swap: the ending stacks three plain lines, and the hop-back and gap sentences match', U.swapShown() === 3 && swS[1] === swS[2], swS.join(' / '));
 
     // Voice: the recordings are a choice in Sound and words, and the default.
+    // Phones often never load the recordings in the background, so the voice must not wait for that.
+    U.fast(false); U.unlock();
+    var before = U.voice().recorded;
+    U.sayNow(['welcome']);
+    var firstSrc = U.audioSrc();
+    U.stopNow();
+    U.sayNow(['no-such-clip']); await settle(); await settle(); await settle();
+    var missing = U.rec('no-such-clip');
+    U.stopNow(); U.fast(true);
+    check('Recorded voice on phones: a line plays from its recording before any background loading (' + before + ' known), and a clip that is missing falls back to the device voice and is remembered', before === 0 && /audio\/welcome\.mp3$/.test(firstSrc) && missing === false, JSON.stringify([before, firstSrc.replace(/^.*\//, ''), missing]));
+
     U.probe();
     for (var vw = 0; vw < 40 && U.voice().recorded < U.voice().total; vw++) await settle();
     var vc = U.voice();

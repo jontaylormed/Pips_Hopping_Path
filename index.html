@@ -714,10 +714,12 @@ function allIds() { return Object.keys(LINES); }
 function probeRecordings() {
   allIds().forEach(id => {
     const a = new Audio();
-    a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => { REC[id] = isFinite(a.duration) && a.duration > 0 ? a.duration : true; renderScript(); }, { once: true });
-    a.addEventListener('error', () => { REC[id] = false; }, { once: true });
+    a.preload = 'metadata';
+    /* The length is all this needs; phones may never load more, or anything at all (say() doesn't wait). */
+    a.addEventListener('loadedmetadata', () => { REC[id] = isFinite(a.duration) && a.duration > 0 ? a.duration : true; renderScript(); }, { once: true });
+    a.addEventListener('error', () => { REC[id] = false; renderScript(); }, { once: true });
     a.src = 'audio/' + id + '.mp3';
+    try { a.load(); } catch (e) {}
   });
 }
 function silentWavUrl() {
@@ -755,7 +757,7 @@ if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices;
 function stopSpeech() {
   speakToken++;
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
-  try { if (player) { player.onended = null; player.pause(); } } catch (e) {}
+  try { if (player) { player.onended = null; player.onerror = null; player.pause(); } } catch (e) {}
 }
 function say(tokens) {
   const text = toText(tokens);
@@ -768,30 +770,52 @@ function say(tokens) {
     let finished = false;
     const done = () => { if (!finished) { finished = true; resolve(); } };
     const ids = toIds(tokens);
-    if (OPT.voiceName === RECORDED && player && ids.length && ids.every(id => REC[id])) {
-      /* Time limit from the clips' own lengths, so a long recorded sentence is never cut short. */
+    const device = () => {
+      setTimeout(done, 1500 + text.length * (OPT.slow ? 110 : 85));
+      if (!('speechSynthesis' in window)) { done(); return; }
+      setTimeout(() => {
+        if (my !== speakToken) { done(); return; }
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice(); if (v) u.voice = v;
+        u.rate = OPT.slow ? 0.75 : 0.92; u.pitch = 1.05;
+        u.onend = done; u.onerror = done;
+        speechSynthesis.speak(u);
+      }, 40);
+    };
+    /* Recordings play straight away when chosen. Phones often skip loading them in the background, so
+       this doesn't wait for the check in probeRecordings(); only a clip known to be missing (REC false)
+       sends the sentence to the device voice. */
+    if (OPT.voiceName === RECORDED && player && ids.length && ids.every(id => REC[id] !== false)) {
+      /* Time limit from the clips' own lengths (1.5 s each until known), so a long sentence is never cut short. */
       const secs = ids.reduce((s, id) => s + (typeof REC[id] === 'number' ? REC[id] : 1.5), 0);
       setTimeout(done, 1500 + secs * 1000);
       let i = 0;
+      /* A clip that won't play sends the whole sentence to the device voice, so two voices never mix in it. */
+      let fellBack = false;
+      const fail = (id) => {
+        if (id) REC[id] = false;
+        if (my !== speakToken) { done(); return; }
+        if (fellBack) return;
+        fellBack = true;
+        player.onended = null;
+        try { player.pause(); } catch (e) {}
+        device();
+      };
       const next = () => {
-        if (my !== speakToken || i >= ids.length) { done(); return; }
+        if (my !== speakToken || i >= ids.length) { player.onerror = null; done(); return; }
+        const id = ids[i++];
         player.onended = next;
-        player.src = 'audio/' + ids[i++] + '.mp3';
-        const p = player.play(); if (p && p.catch) p.catch(done);
+        /* Stays on even after falling back, so a missing clip is always remembered. */
+        player.onerror = () => fail(id);
+        player.src = 'audio/' + id + '.mp3';
+        const p = player.play();
+        /* Blocked by the browser (no tap yet) is not a missing clip; anything else is. */
+        if (p && p.catch) p.catch((err) => fail(err && err.name === 'NotAllowedError' ? null : (err && err.name === 'AbortError' ? null : id)));
       };
       next();
       return;
     }
-    setTimeout(done, 1500 + text.length * (OPT.slow ? 110 : 85));
-    if (!('speechSynthesis' in window)) { done(); return; }
-    setTimeout(() => {
-      if (my !== speakToken) { done(); return; }
-      const u = new SpeechSynthesisUtterance(text);
-      const v = pickVoice(); if (v) u.voice = v;
-      u.rate = OPT.slow ? 0.75 : 0.92; u.pitch = 1.05;
-      u.onend = done; u.onerror = done;
-      speechSynthesis.speak(u);
-    }, 40);
+    device();
   });
 }
 function plip(dir) {
@@ -2079,6 +2103,7 @@ window.Pip = {
                     plain: !$('#plain').hidden, sentences: Array.from(document.querySelectorAll('#sentences .sentence')).map(e => e.textContent), placed: G && G.placed }),
     show: show,
     probe: probeRecordings,
+    unlock: unlockAudio, sayNow: say, stopNow: stopSpeech, audioSrc: () => (player && player.src) || '', rec: (id) => REC[id],
     voice: () => ({ choice: OPT.voiceName, options: Array.from($('#opt-voice-pick').options).map(o => o.value), first: $('#opt-voice-pick').options[0].textContent,
                     recorded: allIds().filter(id => REC[id]).length, total: allIds().length, timed: allIds().filter(id => typeof REC[id] === 'number').length })
   }

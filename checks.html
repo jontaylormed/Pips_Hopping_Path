@@ -323,6 +323,13 @@
     var swS = Array.prototype.map.call(win.document.querySelectorAll('#swap .sentence'), function (e) { return e.textContent; });
     check('Story swap: the ending stacks three plain lines, and the hop-back and gap sentences match', U.swapShown() === 3 && swS[1] === swS[2], swS.join(' / '));
 
+    // Voice: the recordings are a choice in Sound and words, and the default.
+    U.probe();
+    for (var vw = 0; vw < 40 && U.voice().recorded < U.voice().total; vw++) await settle();
+    var vc = U.voice();
+    check('Sound and words: "Pip\'s recorded voice" is the first voice choice and the default, with the device voices after it', vc.choice === 'recorded' && vc.options[0] === 'recorded' && vc.first === "Pip's recorded voice" && vc.options.indexOf('') > 0, JSON.stringify(vc.options.slice(0, 3)));
+    check('Recordings: all ' + vc.total + ' lines load from audio/, each with its length known (so a long recorded sentence is never cut short)', vc.recorded === vc.total && vc.timed === vc.total, vc.recorded + ' found, ' + vc.timed + ' timed');
+
     // ---- 7. Colors ----
     var css = win.getComputedStyle(win.document.documentElement);
     function cv(n) { return css.getPropertyValue(n).trim(); }

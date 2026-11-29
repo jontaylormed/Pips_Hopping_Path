@@ -77,13 +77,13 @@ Number lines and number paths are rated Strong in the What Works Clearinghouse p
   - Pond friends could start without showing its screen when opened from outside the map.
 - **Known limits:**
   - Not yet tried with children.
-  - The read-aloud voice is the device's own and varies from device to device.
+  - "Slower voice" slows the device voices only; the recordings always play at their recorded pace.
   - Compare stories ask for the difference ("how many more"); stories where the bigger or smaller amount is unknown are not included yet.
 
 ## Accessibility
 
 - **Tap or keyboard:** everything works by tapping or with the keyboard. Nothing needs dragging. Each lily pad can be reached with Tab, and the arrow keys move along the pads.
-- **Read aloud:** every line is read aloud, with a replay button. Settings: read aloud on or off, hop sounds, slower voice, bigger words, less motion.
+- **Read aloud:** every line is read aloud, with a replay button. Settings: read aloud on or off, hop sounds, slower voice, bigger words, less motion, and the voice: Pip's recorded voice (the default) or one of the device's voices.
 - **Color is never the only signal:** hops forward and back differ by color, by arrow direction and by bubble shape.
 - **Contrast:** text is 7.9:1 or better; drawings on the water are 3:1 or better.
 - **Motion:** animations shorten when the device asks for reduced motion.
@@ -91,7 +91,7 @@ Number lines and number paths are rated Strong in the What Works Clearinghouse p
 
 ## Voice recordings
 
-Every spoken line has an ID. A recording saved as `audio/<ID>.mp3` replaces the device voice for that line. A sentence switches to recordings only when every piece of it is recorded, so two voices never mix. See [`audio/README.md`](audio/README.md). Recordings are not covered by the open license (see [LICENSE](LICENSE)).
+Every spoken line is recorded, in Pip's voice. Each has an ID, and the recording is saved as `audio/<ID>.mp3`. **Sound and words → Voice** chooses between Pip's recorded voice (the default) and the device's own voices. A sentence plays from recordings only when every piece of it is recorded, so two voices never mix. See [`audio/README.md`](audio/README.md). Recordings are not covered by the open license (see [LICENSE](LICENSE)).
 
 ## Privacy
 

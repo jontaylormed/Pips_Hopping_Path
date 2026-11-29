@@ -37,9 +37,9 @@ h2 { font-size: 1.5rem; margin: 6px 0 12px; }
 
 .panel { background: var(--paper); border: 3px solid var(--edge); border-radius: 20px; padding: 14px 18px; margin-bottom: 14px; }
 .access { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
-.access label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; }
+.access label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; max-width: 100%; min-width: 0; }
 .access input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--go); }
-.access select { min-height: 44px; border-radius: 12px; border: 3px solid var(--edge); background: var(--cream); padding: 0 8px; max-width: 100%; }
+.access select { min-height: 44px; border-radius: 12px; border: 3px solid var(--edge); background: var(--cream); padding: 0 8px; max-width: 100%; min-width: 0; flex: 1 1 auto; text-overflow: ellipsis; }
 
 .start { text-align: center; padding: 30px 10px; }
 .start svg { width: min(260px, 70vw); height: auto; }
@@ -165,7 +165,7 @@ html.calm *, html.calm *::before, html.calm *::after { transition: none !importa
     <label><input type="checkbox" id="opt-slow"> Slower voice</label>
     <label><input type="checkbox" id="opt-big"> Bigger words</label>
     <label><input type="checkbox" id="opt-calm"> Less motion</label>
-    <label>Voice <select id="opt-voice-pick" aria-label="Which voice reads aloud"><option value="">Best on this device</option></select></label>
+    <label>Voice <select id="opt-voice-pick" aria-label="Which voice reads aloud"><option value="recorded">Pip's recorded voice</option></select></label>
   </section>
 
   <!-- Start: one tap wakes up sound on tablets -->
@@ -269,12 +269,12 @@ html.calm *, html.calm *::before, html.calm *::after { transition: none !importa
       <li>Every line is read aloud, with a replay button. Short words stay on screen.</li>
       <li>Everything works by tapping or with the keyboard. Nothing needs dragging.</li>
       <li>Hops forward and back differ by color, by arrow direction and by bubble shape, so color is never the only signal.</li>
-      <li>Sound and words settings: read aloud, hop sounds, slower voice, bigger words, less motion.</li>
+      <li>Sound and words settings: read aloud, hop sounds, slower voice, bigger words, less motion, and the voice: Pip's recorded voice (the default) or one of the device's voices.</li>
       <li>No scores, no accounts, nothing saved, nothing sent. Progress is described ("Pip crossed the pond") and is gone when the page closes.</li>
     </ul>
 
     <h3>Recordings</h3>
-    <p>Every spoken line has an ID. Drop a recording named after its ID into the <code>audio</code> folder (for example <code>audio/where-land.mp3</code>) and it plays in place of the device voice. <button type="button" class="big-btn soft" id="btn-script" style="min-height:44px;font-size:1rem">Open the recording script</button></p>
+    <p>Every spoken line has an ID. Drop a recording named after its ID into the <code>audio</code> folder (for example <code>audio/where-land.mp3</code>) and it plays in place of the device voice whenever the voice is set to Pip's recorded voice in Sound and words. <button type="button" class="big-btn soft" id="btn-script" style="min-height:44px;font-size:1rem">Open the recording script</button></p>
   </section>
 
   <section id="scr-script" class="teach" hidden>
@@ -700,7 +700,10 @@ function windowFor(st, span) {
 }
 
 /* ================= Settings ================= */
-const OPT = { voice: true, plip: true, slow: false, calm: false, fast: false, voiceName: '' };
+/* voiceName: RECORDED plays the recordings in audio/ (falling back to the device voice for any sentence
+   not fully recorded); '' is the best device voice; anything else is a device voice by name. */
+const RECORDED = 'recorded';
+const OPT = { voice: true, plip: true, slow: false, calm: false, fast: false, voiceName: RECORDED };
 try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { OPT.calm = true; $('#opt-calm').checked = true; document.documentElement.classList.add('calm'); } } catch (e) {}
 const dur = (ms) => OPT.fast ? 0 : (OPT.calm ? Math.min(ms, 90) : ms);
 
@@ -712,7 +715,7 @@ function probeRecordings() {
   allIds().forEach(id => {
     const a = new Audio();
     a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => { REC[id] = true; renderScript(); }, { once: true });
+    a.addEventListener('canplaythrough', () => { REC[id] = isFinite(a.duration) && a.duration > 0 ? a.duration : true; renderScript(); }, { once: true });
     a.addEventListener('error', () => { REC[id] = false; }, { once: true });
     a.src = 'audio/' + id + '.mp3';
   });
@@ -739,13 +742,15 @@ function pickVoice() {
   return vs.find(v => /en-US/i.test(v.lang)) || vs[0] || null;
 }
 function fillVoices() {
-  if (!('speechSynthesis' in window)) return;
   const sel = $('#opt-voice-pick');
-  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
-  sel.innerHTML = '<option value="">Best on this device</option>' + vs.map(v => '<option>' + v.name.replace(/</g, '') + '</option>').join('');
+  const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
+  sel.innerHTML = '<option value="' + RECORDED + '">Pip\'s recorded voice</option>' +
+    '<optgroup label="Device voices"><option value="">Best on this device</option>' +
+    vs.map(v => '<option>' + v.name.replace(/</g, '') + '</option>').join('') + '</optgroup>';
   sel.value = OPT.voiceName;
 }
-if ('speechSynthesis' in window) { speechSynthesis.onvoiceschanged = fillVoices; fillVoices(); }
+fillVoices();
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = fillVoices;
 
 function stopSpeech() {
   speakToken++;
@@ -762,9 +767,11 @@ function say(tokens) {
     const my = speakToken;
     let finished = false;
     const done = () => { if (!finished) { finished = true; resolve(); } };
-    setTimeout(done, 1500 + text.length * (OPT.slow ? 110 : 85));
     const ids = toIds(tokens);
-    if (player && ids.length && ids.every(id => REC[id])) {
+    if (OPT.voiceName === RECORDED && player && ids.length && ids.every(id => REC[id])) {
+      /* Time limit from the clips' own lengths, so a long recorded sentence is never cut short. */
+      const secs = ids.reduce((s, id) => s + (typeof REC[id] === 'number' ? REC[id] : 1.5), 0);
+      setTimeout(done, 1500 + secs * 1000);
       let i = 0;
       const next = () => {
         if (my !== speakToken || i >= ids.length) { done(); return; }
@@ -775,6 +782,7 @@ function say(tokens) {
       next();
       return;
     }
+    setTimeout(done, 1500 + text.length * (OPT.slow ? 110 : 85));
     if (!('speechSynthesis' in window)) { done(); return; }
     setTimeout(() => {
       if (my !== speakToken) { done(); return; }
@@ -2069,7 +2077,10 @@ window.Pip = {
     state: () => ({ phase: G && G.phase, mode: G && G.mode, pos: G && G.pos, frogs: G && Object.assign({}, G.frogs), hops: computeHops(), win: [W.lo, W.hi], prompt: $('#prompt').textContent,
                     slotsOn: document.querySelectorAll('#slots .slot.on').length, slotsExtra: document.querySelectorAll('#slots .slot.extra').length,
                     plain: !$('#plain').hidden, sentences: Array.from(document.querySelectorAll('#sentences .sentence')).map(e => e.textContent), placed: G && G.placed }),
-    show: show
+    show: show,
+    probe: probeRecordings,
+    voice: () => ({ choice: OPT.voiceName, options: Array.from($('#opt-voice-pick').options).map(o => o.value), first: $('#opt-voice-pick').options[0].textContent,
+                    recorded: allIds().filter(id => REC[id]).length, total: allIds().length, timed: allIds().filter(id => typeof REC[id] === 'number').length })
   }
 };
 })();

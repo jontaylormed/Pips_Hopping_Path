@@ -299,6 +299,24 @@
     check('Pond friends: predicting Cricket\'s landing moves to "What is his habit?"; a wrong habit replays and asks again; the right one moves to helping', f1.phase === 'catch' && f2.phase === 'catch' && f3.phase === 'help');
     check('Pond friends: a wrong landing does not get home and Cricket waits for another try; the right landing gets home and moves to Turtle', f4.phase === 'help' && f4.fi === 0 && f5.fi === 1 && f5.home === h4.C);
 
+    // The same stop through the real buttons, after two missed predictions. (The Next button once
+    // passed its click to the habit question as if it were the friend, and the habit cards stopped working.)
+    var D = win.document;
+    function tapButton(text) { var b = Array.prototype.find.call(D.querySelectorAll('#controls button'), function (x) { return x.textContent.indexOf(text) >= 0; }); if (b) b.click(); return !!b; }
+    function settle() { return new Promise(function (r) { setTimeout(r, 300); }); }
+    await U.friends(fd7);
+    await U.watch2(); U.predict(2);
+    await U.tapPad(A.friendLanding(fd7.rounds.cricket[2]) === 0 ? 1 : 0);
+    var pa = tapButton('Predict another'); await settle();
+    await U.tapPad(A.friendLanding(fd7.rounds.cricket[3]) === 0 ? 1 : 0);
+    var nx = tapButton('Next'); await settle();
+    var g1 = U.friendsState();
+    D.querySelector('#live').textContent = ''; D.querySelector('#btn-say').click(); await settle();
+    var spoken = D.querySelector('#live').textContent;
+    var cd = tapButton('He counts the pad he is sitting on.'); await settle(); await settle();
+    var g2 = U.friendsState();
+    check('Pond friends: after two missed predictions, Next leads to the habit question, the speaker reads all three cards, and tapping the right card moves on to helping', pa && nx && cd && g1.phase === 'catch' && g1.friend === 'cricket' && spoken.indexOf('He adds when he hears more.') >= 0 && g2.phase === 'help', JSON.stringify([String(g1.friend), spoken, g2.phase]));
+
     await U.startStop(8, 11);
     var sw = A.buildSet(8, 11);
     for (var si = 0; si < sw.length; si++) { await U.help(); if (sw[si].kind === 'land') await U.tapPad(sw[si].answer); else await U.key(sw[si].answer); await U.next(); }

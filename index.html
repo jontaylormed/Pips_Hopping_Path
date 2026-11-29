@@ -1878,7 +1878,7 @@ async function friendPad(n) {
     glowPad(friendLanding(st));
     setPrompt('watch-how');
     say(['watch-how']);
-    controls(FR.miss < 2 ? [btn('Predict another', 'right', 'go', () => friendPredict(3), true)] : [btn('Next', 'right', 'go', friendCatch, true)]);
+    controls(FR.miss < 2 ? [btn('Predict another', 'right', 'go', () => friendPredict(3), true)] : [btn('Next', 'right', 'go', () => friendCatch(), true)]);
     return;
   }
   if (G.phase === 'help') {
@@ -1926,9 +1926,12 @@ async function pickHabit(h) {
   friendCatch(k);
 }
 function friendCatch(k) {
-  if (k) G.friend = k;
+  /* Only a friend's name changes the friend. A button click passes its event here, which must not. */
+  if (typeof k === 'string' && FRIENDS[k]) G.friend = k;
   G.phase = 'catch';
   renderStoryText(['catch-q']);
+  /* The speaker button reads the question and all three cards, for children who can't read yet. */
+  G.cardTokens = ['catch-q'].concat(HABITS);
   setPrompt('');
   controls(HABITS.map(h => {
     const b = btn(LINES[h], null, 'soft habit', () => pickHabit(h));

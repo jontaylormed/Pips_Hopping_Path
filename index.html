@@ -712,15 +712,26 @@ const REC = {};
 let player = null, actx = null, speakToken = 0;
 function allIds() { return Object.keys(LINES); }
 function probeRecordings() {
-  allIds().forEach(id => {
-    const a = new Audio();
-    a.preload = 'metadata';
-    /* The length is all this needs; phones may never load more, or anything at all (say() doesn't wait). */
-    a.addEventListener('loadedmetadata', () => { REC[id] = isFinite(a.duration) && a.duration > 0 ? a.duration : true; renderScript(); }, { once: true });
-    a.addEventListener('error', () => { REC[id] = false; renderScript(); }, { once: true });
-    a.src = 'audio/' + id + '.mp3';
-    try { a.load(); } catch (e) {}
-  });
+  /* A few at a time, so a phone isn't loading 115 files at once while a line is trying to play. */
+  const queue = allIds().filter(id => REC[id] === undefined);
+  let active = 0;
+  const pump = () => {
+    while (active < 4 && queue.length) {
+      const id = queue.shift();
+      active++;
+      let over = false;
+      const finish = () => { if (over) return; over = true; active--; pump(); };
+      const a = new Audio();
+      a.preload = 'metadata';
+      /* The length is all this needs; phones may never load more, or anything at all (say() doesn't wait). */
+      a.addEventListener('loadedmetadata', () => { REC[id] = isFinite(a.duration) && a.duration > 0 ? a.duration : true; renderScript(); finish(); }, { once: true });
+      a.addEventListener('error', () => { if (a.error && a.error.code === 4) REC[id] = false; renderScript(); finish(); }, { once: true });
+      setTimeout(finish, 4000);
+      a.src = 'audio/' + id + '.mp3';
+      try { a.load(); } catch (e) {}
+    }
+  };
+  pump();
 }
 function silentWavUrl() {
   const n = 800, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
@@ -732,7 +743,12 @@ function silentWavUrl() {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 function unlockAudio() {
-  try { player = new Audio(); player.src = silentWavUrl(); const p = player.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  /* Phones only let a sound element play on its own once it has played inside a tap. With the recorded voice
+     on, the first recorded line (played in the same tap) does that; a silent sound here would only get in its way. */
+  try {
+    player = new Audio();
+    if (!(OPT.voice && OPT.voiceName === RECORDED)) { player.src = silentWavUrl(); const p = player.play(); if (p && p.catch) p.catch(() => {}); }
+  } catch (e) {}
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = new AC(); if (actx.resume) actx.resume(); } } catch (e) {}
 }
 function pickVoice() {
@@ -804,13 +820,31 @@ function say(tokens) {
       const next = () => {
         if (my !== speakToken || i >= ids.length) { player.onerror = null; done(); return; }
         const id = ids[i++];
-        player.onended = next;
-        /* Stays on even after falling back, so a missing clip is always remembered. */
-        player.onerror = () => fail(id);
-        player.src = 'audio/' + id + '.mp3';
-        const p = player.play();
-        /* Blocked by the browser (no tap yet) is not a missing clip; anything else is. */
-        if (p && p.catch) p.catch((err) => fail(err && err.name === 'NotAllowedError' ? null : (err && err.name === 'AbortError' ? null : id)));
+        let att = 0;
+        const attempt = () => {
+          const mine = ++att;
+          /* A hiccup (still loading, interrupted, a slow network) gets one quick retry before the device voice. */
+          const retryOr = () => {
+            if (my !== speakToken || mine !== att) return;
+            if (att < 2) setTimeout(() => { if (my === speakToken && mine === att) attempt(); }, 250);
+            else fail(null);
+          };
+          player.onended = next;
+          /* Stays on even after falling back, so a missing clip is always remembered. Only "not found or not
+             playable" (code 4) marks it missing; anything else is a hiccup. */
+          player.onerror = () => {
+            if (mine !== att) return;
+            if (player.error && player.error.code === 4) fail(id); else retryOr();
+          };
+          player.src = 'audio/' + id + '.mp3';
+          const p = player.play();
+          if (p && p.catch) p.catch((err) => {
+            if (my !== speakToken || mine !== att) return;
+            if (err && err.name === 'NotSupportedError') return;  /* the error event decides */
+            retryOr();
+          });
+        };
+        attempt();
       };
       next();
       return;
@@ -2043,10 +2077,11 @@ function renderScript() {
 /* ================= Wiring ================= */
 $('#btn-start').addEventListener('click', () => {
   unlockAudio();
-  probeRecordings();
   renderMap();
   show('map');
-  say(['welcome', 'pick-pond']);
+  /* The first line plays first, inside this tap. Checking for the other recordings waits until it's done,
+     so on a phone the two don't compete and the first line isn't lost to the device voice. */
+  say(['welcome', 'pick-pond']).then(probeRecordings);
 });
 $('#nav-map').addEventListener('click', () => { renderMap(); show('map'); });
 document.querySelectorAll('.size-btn').forEach(b => b.addEventListener('click', () => {

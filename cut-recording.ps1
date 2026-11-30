@@ -403,7 +403,7 @@ $warn | ForEach-Object { Write-Host "CHECK: $_" -ForegroundColor Yellow; $report
 
 if ($DryRun) { Write-Host "Dry run: $($plan.Count) of $($items.Count) lines ready to cut. Report: $reportPath" -ForegroundColor Green; exit 0 }
 
-if ($top + $Gain -gt -1) { throw "-Gain $Gain would push the loudest moment ($top dB) to $($top + $Gain) dB. Use $([math]::Floor((-3 - $top) * 10) / 10) or less." }
+if ($Gain -gt 0 -and $top + $Gain -gt -1) { throw "-Gain $Gain would push the loudest moment ($top dB) to $($top + $Gain) dB. Use $([math]::Floor((-3 - $top) * 10) / 10) or less." }
 $gainArgs = if ($Gain -ne 0) { @('-af', "volume=$($Gain.ToString($inv))dB") } else { @() }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $clash = @($plan | Where-Object { Test-Path (Join-Path $OutDir "$($_.id).mp3") })

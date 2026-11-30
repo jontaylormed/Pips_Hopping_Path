@@ -35,6 +35,17 @@ powershell -ExecutionPolicy Bypass -File cut-recording.ps1 -Raw "<path>\Pips Hop
 ```
 
 That take peaked at −13.8 dB, so `-Gain 10.8` turns every clip up by the same amount to peak near −3 dB. It's plain volume: no EQ or compression, and the raw WAV is untouched.
+
+The clips here now come from take 2 (`Pips Hopping Path Take 2.wav`, 29 November 2026: all 115 lines, a brighter read, numbers read on their own), cut with:
+
+```
+powershell -ExecutionPolicy Bypass -Command "& '.\cut-recording.ps1' -Raw '<path>\Pips Hopping Path Take 2.wav' -Model '<path>\ggml-base.en.bin' -Noise -42 -LineGap 0.65 -Quiet -32 -SplitAt 270.2,274.1 -DropAt 0.0,60.5 -Level -24.3 -EQ 'highpass=f=60:poles=2,equalizer=f=120.1:t=q:w=12:g=-30,equalizer=f=120.1:t=q:w=12:g=-15,equalizer=f=240.2:t=q:w=15:g=-15,equalizer=f=152.3:t=q:w=15:g=-12' -Force"
+```
+
+- `-EQ`, at Jon's request (30 November 2026): a neighbor's machine left a steady 120 Hz hum in this take, about 30 dB above the room, with weaker tones at 152 and 240 Hz. The filter notches those few hertz out and rolls off below 60 Hz, under the voice. Nothing else in the sound is touched. Take 1 didn't have the hum, so it had no EQ.
+
+- `-SplitAt` splits "You did it! / Yes, that fits the story." and "Hop, hop, hooray! / Yum!", read close together. `-DropAt` drops two clicks. `-Quiet -32` keeps the softly read "twenty".
+- Take 2 sits about 12 dB below take 1 and varies more from line to line, so `-Level -24.3` turns each clip up by its own amount until its speech matches take 1's level (−24.3 dB), with each clip's peak held at −1 dB or below. Still plain volume, and the amounts are listed in `Pip cut check\levels.txt`.
 - `-DryRun` reports without writing. `-Force` replaces MP3s already here. `-Partial` cuts a recording of only the first part of the run.
 
 A sentence switches to the recordings only when every piece in it is recorded. Until then the device voice reads the whole sentence.

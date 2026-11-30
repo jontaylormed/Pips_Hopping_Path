@@ -13,8 +13,15 @@
 #                  ggml-base.en.bin (runs on this computer; nothing is uploaded). Handles re-reads without a
 #                  clap, lines split by a long pause, and carrier lines read without their numbers.
 #   -LineGap 0.85  shortest silence that ends a line (default 1.0)
+#   -Quiet -38     a sound that never peaks above this (dB) is treated as a breath or noise; lower it for
+#                  softly read lines (-28 by default)
 #   -Gain 10.8     turn every clip up by the same amount in dB (plain volume only, no EQ or compression),
 #                  so clips stay matched; refused if it would push the recording's peak above -1 dB
+#   -Level -24.3   instead of one -Gain: turn each clip up or down by its own amount so its speech (pauses
+#                  left out) sits at this level, each clip's peak held at -1 dB or below. Plain volume only;
+#                  evens out joined clips ("Pip is on" + "four"). Writes levels.txt to the check folder.
+#   -EQ "<ffmpeg filters>"  a filter for every clip, before the volume. Only when Jon asks for it: his voice
+#                  is the product. Used once, for a neighbor's 120 Hz machine hum (see audio/RECORDING-SCRIPT.md).
 #
 # How the recording is read (see the run sheet):
 #   about 2 s of silence between lines (anything 1 s or more splits lines), any length between groups;
@@ -30,6 +37,9 @@ param(
   [double]$TailScale = 1.0,
   [double]$LineGap = 1.0,
   [double]$Gain = 0,
+  [double]$Quiet = -28,
+  [double]$Level = 0,
+  [string]$EQ = '',
   [switch]$Partial,
   [string]$Model = '',
   [switch]$DryRun,
@@ -50,7 +60,7 @@ $LINE_GAP = $LineGap  # silence this long or longer ends a line (-LineGap; 1.0 b
 $INNER_MIN = 0.25   # shortest pause counted inside a carrier line
 $CLAP_MAX = 0.2     # a sound this short is a clap or a click
 $CLAP_PEAK = -20    # a clap peaks above this (dBFS); quieter short sounds are clicks and are ignored
-$QUIET_PEAK = -28   # a sound that never peaks above this is a breath or a noise, not speech
+$QUIET_PEAK = $Quiet  # a sound that never peaks above this is a breath or a noise, not speech (-Quiet)
 $HEAD = 0.04        # room kept before the first sound
 $TIGHT = 0.03       # room kept at a tight cut
 # Pause kept at the end of each clip, from the room tone (approved by ear 2026-11-29).
@@ -291,7 +301,7 @@ if ($Model) {
   # ---- Match by words (whisper.cpp speech-to-text, run locally) ----
   if (-not (Test-Path $Model)) { throw "Model not found: $Model" }
   $modelDir = Split-Path -Parent (Resolve-Path $Model).Path; $modelName = Split-Path -Leaf $Model
-  $cacheFile = Join-Path $checkDir 'transcripts.txt'
+  $cacheFile = Join-Path $checkDir ('transcripts-' + ([IO.Path]::GetFileNameWithoutExtension($Raw) -replace '[^A-Za-z0-9]+', '_') + '.txt')  # one per recording
   $cache = @{}
   if (Test-Path $cacheFile) { foreach ($l in [IO.File]::ReadAllLines($cacheFile, [Text.Encoding]::UTF8)) { $k, $v = $l -split '\|', 2; $cache[$k] = $v } }
   $texts = @()
@@ -313,13 +323,17 @@ if ($Model) {
     }
     $texts += $cache[$key]
   }
-  # A spoken "cancel" or "clap" throws out the read just before it, and is dropped itself.
+  # A spoken "cancel" or "clap" throws out the stretch just before it, and is dropped itself. When "cancel"
+  # came out in the same breath as the fumble ("Tap the hop buttons, each... cancel"), that stretch is the
+  # fumble, so only it goes. (Going back further, to the last long pause, ate whole groups of quick lines.)
   $keep = New-Object System.Collections.ArrayList; $ktext = New-Object System.Collections.ArrayList
   for ($j = 0; $j -lt $kept.Count; $j++) {
     if ($texts[$j] -match '(?i)\b(cancel|clap)\b') {
       $at = (SegA $kept[$j]).ToString('0.0', $inv)
-      # Only the read right before it, and only if that read wasn't itself a cancel.
-      if ($j -gt 0 -and $keep.Count -and [object]::ReferenceEquals($keep[$keep.Count - 1], $kept[$j - 1])) {
+      $rest = @(($texts[$j] -replace '(?i)\b(cancel|clap)\b', ' ') -split '[^A-Za-z0-9]+' | Where-Object { $_ })
+      if ($rest.Count -ge 3) { $report.Add("""$($texts[$j])"" at $at s: a fumble and its cancel in one breath, thrown out") }
+      # Otherwise the read right before it, and only if that read wasn't itself a cancel.
+      elseif ($j -gt 0 -and $keep.Count -and [object]::ReferenceEquals($keep[$keep.Count - 1], $kept[$j - 1])) {
         $kept[$j - 1].note = 'fumble (cancelled)'
         $report.Add("""$($texts[$j])"" at $at s: threw out the read before it (""$($ktext[$ktext.Count - 1])"")")
         $keep.RemoveAt($keep.Count - 1); $ktext.RemoveAt($ktext.Count - 1)
@@ -403,16 +417,30 @@ $warn | ForEach-Object { Write-Host "CHECK: $_" -ForegroundColor Yellow; $report
 
 if ($DryRun) { Write-Host "Dry run: $($plan.Count) of $($items.Count) lines ready to cut. Report: $reportPath" -ForegroundColor Green; exit 0 }
 
+if ($Level -ne 0 -and $Gain -ne 0) { throw "Use -Gain or -Level, not both." }
 if ($Gain -gt 0 -and $top + $Gain -gt -1) { throw "-Gain $Gain would push the loudest moment ($top dB) to $($top + $Gain) dB. Use $([math]::Floor((-3 - $top) * 10) / 10) or less." }
-$gainArgs = if ($Gain -ne 0) { @('-af', "volume=$($Gain.ToString($inv))dB") } else { @() }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $clash = @($plan | Where-Object { Test-Path (Join-Path $OutDir "$($_.id).mp3") })
 if ($clash.Count -and -not $Force) { throw "$($clash.Count) MP3s already exist in $OutDir (first: $($clash[0].id).mp3). Run with -Force to replace them." }
+$levelLog = @()
+$eqPre = if ($EQ) { $EQ.TrimEnd(',') + ',' } else { '' }
 foreach ($c in $plan) {
   $out = Join-Path $OutDir "$($c.id).mp3"
+  $g = $Gain
+  if ($Level -ne 0) {
+    # The level of the speech alone (pauses left out), and the clip's own peak.
+    $t = (Invoke-FF @('-hide_banner', '-nostats', '-ss', $c.s.ToString('0.000', $inv), '-t', ($c.e - $c.s).ToString('0.000', $inv), '-i', "`"$Raw`"", '-af', ($eqPre + 'silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_threshold=-50dB:stop_duration=0.05,volumedetect'), '-f', 'null', '-'))
+    $sm = [double]::Parse([regex]::Match($t, 'mean_volume: (-?[\d.]+)').Groups[1].Value, $inv)
+    $pk = [double]::Parse([regex]::Match($t, 'max_volume: (-?[\d.]+)').Groups[1].Value, $inv)
+    $g = [math]::Round([math]::Min($Level - $sm, -1 - $pk), 1)
+    $levelLog += ('{0,-20} speech {1,6:0.0} dB  peak {2,6:0.0} dB  gain {3,5:+0.0;-0.0} dB{4}' -f $c.id, $sm, $pk, $g, $(if ($g -lt $Level - $sm - 0.05) { '  (held by its peak)' } else { '' }))
+  }
+  $af = $eqPre + "volume=$($g.ToString($inv))dB"
+  $gainArgs = @('-af', $af)
   $ffArgs = @('-hide_banner', '-y', '-ss', $c.s.ToString('0.000', $inv), '-t', ($c.e - $c.s).ToString('0.000', $inv), '-i', "`"$Raw`"") + $gainArgs + @('-ac', '1', '-c:a', 'libmp3lame', '-b:a', '160k', "`"$out`"")
   [void](Invoke-FF $ffArgs)
 }
+if ($levelLog.Count) { [IO.File]::WriteAllLines((Join-Path $checkDir 'levels.txt'), $levelLog); Write-Host "Per-clip volume: $(Join-Path $checkDir 'levels.txt')" }
 
 # A page to listen through every clip next to its words.
 $rows = ($plan | ForEach-Object {
